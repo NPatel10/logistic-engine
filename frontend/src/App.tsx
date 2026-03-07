@@ -1,35 +1,24 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { Route, Routes } from 'react-router-dom'
 
-function App() {
-  const [count, setCount] = useState(0)
+import { AppLayout } from '@/components/layout'
+import { DashboardPage } from '@/pages/dashboard-page'
+import { ExceptionsPage } from '@/pages/exceptions-page'
+import { NotFoundPage } from '@/pages/not-found-page'
+import { ShipmentDetailPage } from '@/pages/shipment-detail-page'
+import { ShipmentsPage } from '@/pages/shipments-page'
+import { SimulatorPage } from '@/pages/simulator-page'
 
+export default function App() {
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<DashboardPage />} />
+        <Route path="/shipments" element={<ShipmentsPage />} />
+        <Route path="/shipments/:shipmentId" element={<ShipmentDetailPage />} />
+        <Route path="/exceptions" element={<ExceptionsPage />} />
+        <Route path="/simulator" element={<SimulatorPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   )
 }
-
-export default App

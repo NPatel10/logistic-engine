@@ -1,0 +1,32 @@
+{
+  "name": "logistic-engine-root",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n web,api,worker -c magenta,cyan,green \"bun run dev:web\" \"bun run dev:api\" \"bun run dev:worker\"",
+    "dev:web": "bun run --cwd ./frontend dev",
+    "dev:api": "bun run --cwd ./backend dev",
+    "dev:worker": "bun run --cwd ./backend dev:worker",
+    "build": "bun run build:web && bun run build:api && bun run build:worker",
+    "build:web": "bun run --cwd ./frontend build",
+    "build:api": "bun run --cwd ./backend build",
+    "build:worker": "bun run --cwd ./backend build:worker",
+    "lint": "bun run lint:web && bun run lint:api",
+    "lint:web": "bun run --cwd ./frontend lint",
+    "lint:api": "bun run --cwd ./backend lint",
+    "typecheck": "bun run typecheck:web && bun run typecheck:api",
+    "typecheck:web": "bun run --cwd ./frontend typecheck",
+    "typecheck:api": "bun run --cwd ./backend typecheck",
+    "db:generate": "bun run --cwd ./backend db:generate",
+    "db:migrate": "bun run --cwd ./backend db:migrate",
+    "db:push": "bun run --cwd ./backend db:push",
+    "db:seed": "bun run --cwd ./backend db:seed",
+    "db:reset": "bun run --cwd ./backend db:reset",
+    "db:studio": "bun run --cwd ./backend db:studio",
+    "docker:up": "docker compose up -d postgres redis",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f postgres redis"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
