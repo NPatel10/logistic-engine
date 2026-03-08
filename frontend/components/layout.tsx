@@ -5,7 +5,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { getCurrentUser } from '@/lib/api'
 import { roleKeys, roleLabels, type RoleKey } from '@/lib/constants'
 import { updateUiStore, useUiStore } from '@/store/ui-store'
-import { Badge } from '@/components/ui/badge'
+import { NativeSelect } from './ui/native-select'
 
 export function AppLayout() {
   const queryClient = useQueryClient()
@@ -24,23 +24,20 @@ export function AppLayout() {
   ]
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(33,111,255,0.16),_transparent_28%),linear-gradient(180deg,_rgba(250,252,255,1),_rgba(238,244,248,1))] text-foreground">
-      <div className="mx-auto flex min-h-screen max-w-[1500px] gap-6 px-4 py-6 lg:px-8">
-        <aside className="hidden w-72 shrink-0 flex-col rounded-[2rem] border border-white/60 bg-white/70 p-6 shadow-2xl shadow-slate-200/50 backdrop-blur xl:flex">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(33,111,255,0.16),transparent_28%),linear-gradient(180deg,rgba(250,252,255,1),rgba(238,244,248,1))] text-foreground">
+      <div className="mx-auto flex min-h-screen max-w-375 gap-6 px-4 py-6 lg:px-8">
+        <aside className="hidden w-80 max-h-[calc(100vh-48px)] shrink-0 flex-col rounded-[2rem] border border-white/60 bg-white/70 p-6 shadow-2xl shadow-slate-200/50 backdrop-blur xl:flex">
           <div className="space-y-3">
             <p className="text-xs font-semibold uppercase tracking-[0.32em] text-sky-700">
-              Logistics Workflow Engine
+              Workflow Engine
             </p>
-            <h1 className="text-3xl leading-tight">
-              Operations visibility for a workflow-heavy logistics backend.
+            <h1 className="text-4xl leading-tight">
+              Logistic Operations
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Track shipment state changes, partner webhooks, exceptions, and worker retries from one control surface.
-            </p>
           </div>
 
           <nav className="mt-8 grid gap-2">
-            {navItems.map((item) => (
+            {navItems.map((item, index) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -49,22 +46,23 @@ export function AppLayout() {
                   [
                     'rounded-2xl px-4 py-3 text-sm transition-colors',
                     isActive
-                      ? 'bg-slate-950 text-white shadow-lg shadow-slate-950/15'
+                      ? 'bg-primary text-white shadow-lg shadow-slate-950/15'
                       : 'text-slate-600 hover:bg-white hover:text-slate-950',
                   ].join(' ')
                 }
               >
-                {item.label}
+                {index + 1}. {item.label}
               </NavLink>
             ))}
           </nav>
 
-          <div className="mt-auto space-y-3 rounded-2xl border border-slate-200/80 bg-slate-950 px-4 py-5 text-slate-100">
-            <p className="text-xs uppercase tracking-[0.28em] text-slate-400">
-              Demo Role
+          <div className="mt-auto space-y-3 rounded-2xl bg-primary px-4 py-5 text-slate-100">
+            <p className="text-xs uppercase tracking-[0.28em] text-slate-300">
+              Role
             </p>
-            <select
-              className="h-10 w-full rounded-xl border border-white/10 bg-white/10 px-3 text-sm outline-none"
+            <NativeSelect
+              className="w-full text-black"
+              selectClassName="bg-white"
               value={demoRole}
               onChange={(event) => {
                 const nextRole = event.target.value as RoleKey
@@ -82,7 +80,7 @@ export function AppLayout() {
                   {roleLabels[role]}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <div className="text-sm text-slate-300">
               {currentUserQuery.data?.user ? (
                 <>
@@ -99,23 +97,15 @@ export function AppLayout() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <header className="rounded-[2rem] border border-white/70 bg-white/75 p-4 shadow-lg shadow-slate-200/40 backdrop-blur">
+          <header className="mt-4 mb-4">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.32em] text-sky-700">
-                  Backend-first demo
+              <div className="flex flex-col gap-2">
+                <h1 className="text-3xl leading-tight">
+                  Operation visibility logistics.
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  Track shipment state changes, exceptions queues, and retries jobs from one control surface.
                 </p>
-                <h2 className="mt-1 text-2xl">
-                  Reliable shipment workflows with visible operational recovery.
-                </h2>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <Badge variant="outline" className="border-sky-200 bg-sky-50 text-sky-800">
-                  API + Worker + Timeline
-                </Badge>
-                <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">
-                  Demo role: {roleLabels[demoRole]}
-                </Badge>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-3 xl:hidden">
@@ -128,7 +118,7 @@ export function AppLayout() {
                     [
                       'rounded-full px-4 py-2 text-sm transition-colors',
                       isActive
-                        ? 'bg-slate-950 text-white'
+                        ? 'bg-primary text-white'
                         : 'border border-slate-200 bg-white text-slate-700',
                     ].join(' ')
                   }

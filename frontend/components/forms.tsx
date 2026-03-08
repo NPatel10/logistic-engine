@@ -100,9 +100,11 @@ export function StatusBadge({ status }: { status: ShipmentStatus }) {
 export function ShipmentCreateCard({
   partners,
   onCreated,
+  disabled,
 }: {
   partners: PartnerRecord[]
   onCreated?: (shipment: ShipmentDetail) => void
+  disabled?: boolean
 }) {
   const queryClient = useQueryClient()
   const mutation = useMutation({
@@ -179,6 +181,7 @@ export function ShipmentCreateCard({
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
                     placeholder="SHP-DEMO-1003"
+                    disabled={disabled || mutation.isPending}
                   />
                 </FieldLabel>
               )}
@@ -190,6 +193,7 @@ export function ShipmentCreateCard({
                   <SelectInput
                     value={field.state.value}
                     onChange={field.handleChange}
+                    disabled={disabled || mutation.isPending}
                     options={partners.map((partner) => ({
                       label: partner.name,
                       value: partner.code,
@@ -210,6 +214,7 @@ export function ShipmentCreateCard({
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
                     placeholder="Nova Parts"
+                    disabled={disabled || mutation.isPending}
                   />
                 </FieldLabel>
               )}
@@ -223,6 +228,7 @@ export function ShipmentCreateCard({
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
                     placeholder="Mumbai"
+                    disabled={disabled || mutation.isPending}
                   />
                 </FieldLabel>
               )}
@@ -239,6 +245,7 @@ export function ShipmentCreateCard({
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
                     placeholder="Blue Tide Retail"
+                    disabled={disabled || mutation.isPending}
                   />
                 </FieldLabel>
               )}
@@ -252,6 +259,7 @@ export function ShipmentCreateCard({
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
                     placeholder="Pune"
+                    disabled={disabled || mutation.isPending}
                   />
                 </FieldLabel>
               )}
@@ -269,6 +277,7 @@ export function ShipmentCreateCard({
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(Number(event.target.value))}
                     min={1}
+                    disabled={disabled || mutation.isPending}
                   />
                 </FieldLabel>
               )}
@@ -283,6 +292,7 @@ export function ShipmentCreateCard({
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(Number(event.target.value))}
                     min={1}
+                    disabled={disabled || mutation.isPending}
                   />
                 </FieldLabel>
               )}
@@ -297,6 +307,7 @@ export function ShipmentCreateCard({
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(Number(event.target.value))}
                     min={1}
+                    disabled={disabled || mutation.isPending}
                   />
                 </FieldLabel>
               )}
@@ -308,6 +319,7 @@ export function ShipmentCreateCard({
                   <SelectInput
                     value={field.state.value}
                     onChange={(value) => field.handleChange(value as 'standard' | 'express')}
+                    disabled={disabled || mutation.isPending}
                     options={shipmentPriorities.map((priority) => ({
                       label: priority === 'express' ? 'Express' : 'Standard',
                       value: priority,
@@ -327,12 +339,13 @@ export function ShipmentCreateCard({
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
                   placeholder="High-priority components for next-day delivery."
+                  disabled={disabled || mutation.isPending}
                 />
               </FieldLabel>
             )}
           />
 
-          <Button type="submit" disabled={mutation.isPending}>
+          <Button type="submit" disabled={disabled || mutation.isPending}>
             {mutation.isPending ? 'Creating...' : 'Create Shipment'}
           </Button>
         </form>

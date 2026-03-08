@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 
 import { getMetadata, getShipments } from '@/lib/api'
 import { statusLabels } from '@/lib/constants'
 import { updateUiStore, useUiStore } from '@/store/ui-store'
 import { ShipmentTable } from '@/components/ops-ui'
+import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -13,6 +15,7 @@ import {
 } from '@/components/ui/card'
 
 export function ShipmentsPage() {
+  const role = useUiStore((state) => state.demoRole)
   const metadataQuery = useQuery({
     queryKey: ['metadata'],
     queryFn: getMetadata,
@@ -34,12 +37,28 @@ export function ShipmentsPage() {
     <div className="grid gap-6">
       <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
         <CardHeader>
-          <CardTitle>Shipments List</CardTitle>
-          <CardDescription>
-            Filter by workflow state, partner, and operational attention.
-          </CardDescription>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+              <CardTitle>Shipments List</CardTitle>
+              <CardDescription>
+                Filter by workflow state, partner, and operational attention.
+              </CardDescription>
+            </div>
+            {role === 'operations_manager' ? (
+              <Button asChild>
+                <Link to="/shipments/create">Create shipment</Link>
+              </Button>
+            ) : (
+              <Button disabled>Create shipment</Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="grid gap-4">
+          {role !== 'operations_manager' ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              Support Coordinator mode is read-only. Switch to Operations Manager to create shipments.
+            </div>
+          ) : null}
           <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
             <label className="grid gap-2 text-sm">
               <span className="font-medium">Status Filter</span>

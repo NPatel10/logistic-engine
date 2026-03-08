@@ -1,12 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
-
 import { getDashboardSummary, getExceptions, getFailedJobs, getMetadata, getShipments } from '@/lib/api'
 import { useUiStore } from '@/store/ui-store'
-import {
-  ShipmentCreateCard,
-  WebhookSimulatorCard,
-} from '@/components/forms'
 import { FailedJobsPanel, MetricCard, ShipmentTable } from '@/components/ops-ui'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -19,7 +13,6 @@ import {
 
 export function DashboardPage() {
   const role = useUiStore((state) => state.demoRole)
-  const navigate = useNavigate()
   const metadataQuery = useQuery({
     queryKey: ['metadata'],
     queryFn: getMetadata,
@@ -60,12 +53,12 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="flex flex-col gap-6">
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Shipments"
           value={summary.totalShipments}
-          description="Total tracked shipments across seeded and newly created records."
+          description="Total tracked shipments across all records."
         />
         <MetricCard
           label="Open Exceptions"
@@ -80,19 +73,11 @@ export function DashboardPage() {
         <MetricCard
           label="Partners"
           value={summary.partners}
-          description="Seeded carrier systems available for webhook simulation."
+          description="Carrier systems available for webhook."
         />
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-        <ShipmentCreateCard
-          partners={metadataQuery.data.partners}
-          onCreated={(shipment) => navigate(`/shipments/${shipment.id}`)}
-        />
-        <WebhookSimulatorCard partners={metadataQuery.data.partners} />
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-[1.4fr_0.6fr]">
+      <section className="min-h-103 grid gap-6 xl:grid-cols-[1.4fr_0.6fr]">
         <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
           <CardHeader>
             <CardTitle>Recent Shipments</CardTitle>
@@ -108,8 +93,13 @@ export function DashboardPage() {
         <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
           <CardHeader>
             <CardTitle>Exceptions Queue</CardTitle>
-            <CardDescription>
-              Open issues surfaced by webhooks and workflow rules.
+            <CardDescription className="flex flex-col gap-2">
+              Open issues surfaced by workflow rules.
+              {role !== 'operations_manager' ? (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                  Support Coordinator mode is read-only. Switch to Operations Manager to create shipments or resolve exceptions.
+                </div>
+              ) : null}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3">
@@ -121,9 +111,9 @@ export function DashboardPage() {
                   key={exception.id}
                   className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="font-medium">{exception.title}</div>
-                    <Badge variant="destructive">{exception.type.replaceAll('_', ' ')}</Badge>
+                    <Badge variant="destructive" className="capitalize">{exception.type.replaceAll('_', ' ')}</Badge>
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">
                     {exception.shipmentReference} on {exception.partnerName}
@@ -131,11 +121,6 @@ export function DashboardPage() {
                 </div>
               ))
             )}
-            {role !== 'operations_manager' ? (
-              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                Support Coordinator mode is read-only. Switch to Operations Manager to create shipments or resolve exceptions.
-              </div>
-            ) : null}
           </CardContent>
         </Card>
       </section>

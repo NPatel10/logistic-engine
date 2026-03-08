@@ -37,8 +37,8 @@ export function MetricCard({
   return (
     <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
       <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-3xl">{value}</CardTitle>
+        <CardDescription className="text-primary font-bold">{label}</CardDescription>
+        <CardTitle className="text-5xl">{value}</CardTitle>
       </CardHeader>
       <CardContent className="pt-0 text-sm text-muted-foreground">
         {description}
@@ -87,13 +87,13 @@ export function ShipmentTable({
               {shipment.openExceptions.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {shipment.openExceptions.map((exception) => (
-                    <Badge key={exception.id} variant="destructive">
+                    <Badge key={exception.id} variant="destructive" className="capitalize">
                       {exception.type.replaceAll('_', ' ')}
                     </Badge>
                   ))}
                 </div>
               ) : (
-                <span className="text-sm text-muted-foreground">None open</span>
+                <span className="text-sm text-muted-foreground"></span>
               )}
             </TableCell>
           </TableRow>
@@ -168,7 +168,7 @@ export function FailedJobsPanel({ jobs }: { jobs: FailedJobRun[] }) {
       <CardHeader>
         <CardTitle>Failed Jobs</CardTitle>
         <CardDescription>
-          BullMQ retries and manual requeue visibility for the demo.
+          Job retry attempts, reason for failure and manual requeue.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
@@ -189,7 +189,6 @@ export function FailedJobsPanel({ jobs }: { jobs: FailedJobRun[] }) {
                 </div>
                 {job.webhookEventId ? (
                   <Button
-                    variant="outline"
                     disabled={role !== 'operations_manager'}
                     onClick={async () => {
                       await requeueWebhookApi(job.webhookEventId!)

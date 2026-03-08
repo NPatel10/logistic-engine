@@ -58,9 +58,7 @@ export const roles = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => ({
-    keyIndex: uniqueIndex("roles_key_idx").on(table.key),
-  }),
+  (table) => [uniqueIndex("roles_key_idx").on(table.key)],
 );
 
 export const users = pgTable(
@@ -76,10 +74,10 @@ export const users = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => ({
-    emailIndex: uniqueIndex("users_email_idx").on(table.email),
-    roleIndex: index("users_role_id_idx").on(table.roleId),
-  }),
+  (table) => [
+    uniqueIndex("users_email_idx").on(table.email),
+    index("users_role_id_idx").on(table.roleId),
+  ],
 );
 
 export const partners = pgTable(
@@ -93,9 +91,7 @@ export const partners = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => ({
-    codeIndex: uniqueIndex("partners_code_idx").on(table.code),
-  }),
+  (table) => [uniqueIndex("partners_code_idx").on(table.code)],
 );
 
 export const shipments = pgTable(
@@ -128,12 +124,12 @@ export const shipments = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => ({
-    referenceIndex: uniqueIndex("shipments_reference_idx").on(table.reference),
-    statusIndex: index("shipments_status_idx").on(table.currentStatus),
-    partnerIndex: index("shipments_partner_idx").on(table.carrierPartnerId),
-    createdAtIndex: index("shipments_created_at_idx").on(table.createdAt),
-  }),
+  (table) => [
+    uniqueIndex("shipments_reference_idx").on(table.reference),
+    index("shipments_status_idx").on(table.currentStatus),
+    index("shipments_partner_idx").on(table.carrierPartnerId),
+    index("shipments_created_at_idx").on(table.createdAt),
+  ],
 );
 
 export const shipmentStatusHistory = pgTable(
@@ -157,17 +153,11 @@ export const shipmentStatusHistory = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => ({
-    shipmentIndex: index("shipment_status_history_shipment_idx").on(
-      table.shipmentId,
-    ),
-    createdAtIndex: index("shipment_status_history_created_at_idx").on(
-      table.createdAt,
-    ),
-    webhookIndex: index("shipment_status_history_webhook_idx").on(
-      table.webhookEventId,
-    ),
-  }),
+  (table) => [
+    index("shipment_status_history_shipment_idx").on(table.shipmentId),
+    index("shipment_status_history_created_at_idx").on(table.createdAt),
+    index("shipment_status_history_webhook_idx").on(table.webhookEventId),
+  ],
 );
 
 export const shipmentExceptions = pgTable(
@@ -195,11 +185,11 @@ export const shipmentExceptions = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => ({
-    shipmentIndex: index("shipment_exceptions_shipment_idx").on(table.shipmentId),
-    statusIndex: index("shipment_exceptions_status_idx").on(table.status),
-    typeIndex: index("shipment_exceptions_type_idx").on(table.type),
-  }),
+  (table) => [
+    index("shipment_exceptions_shipment_idx").on(table.shipmentId),
+    index("shipment_exceptions_status_idx").on(table.status),
+    index("shipment_exceptions_type_idx").on(table.type),
+  ],
 );
 
 export const webhookEvents = pgTable(
@@ -223,17 +213,15 @@ export const webhookEvents = pgTable(
       .notNull(),
     processedAt: timestamp("processed_at", { withTimezone: true }),
   },
-  (table) => ({
-    idempotencyIndex: uniqueIndex("webhook_events_idempotency_idx").on(
-      table.idempotencyKey,
-    ),
-    shipmentIndex: index("webhook_events_shipment_idx").on(table.shipmentId),
-    statusIndex: index("webhook_events_status_idx").on(table.status),
-    partnerEventIndex: index("webhook_events_partner_event_idx").on(
+  (table) => [
+    uniqueIndex("webhook_events_idempotency_idx").on(table.idempotencyKey),
+    index("webhook_events_shipment_idx").on(table.shipmentId),
+    index("webhook_events_status_idx").on(table.status),
+    index("webhook_events_partner_event_idx").on(
       table.partnerId,
       table.externalEventId,
     ),
-  }),
+  ],
 );
 
 export const jobRuns = pgTable(
@@ -258,10 +246,10 @@ export const jobRuns = pgTable(
       .notNull(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
-  (table) => ({
-    queueIndex: index("job_runs_queue_idx").on(table.queueName),
-    statusIndex: index("job_runs_status_idx").on(table.status),
-    shipmentIndex: index("job_runs_shipment_idx").on(table.shipmentId),
-    webhookIndex: index("job_runs_webhook_idx").on(table.webhookEventId),
-  }),
+  (table) => [
+    index("job_runs_queue_idx").on(table.queueName),
+    index("job_runs_status_idx").on(table.status),
+    index("job_runs_shipment_idx").on(table.shipmentId),
+    index("job_runs_webhook_idx").on(table.webhookEventId),
+  ],
 );
