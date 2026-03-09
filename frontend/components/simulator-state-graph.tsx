@@ -313,17 +313,9 @@ const graphEdges: GraphEdge[] = [
     ],
   },
 ]
-
-const graphHandleClassName =
-  'pointer-events-none !h-2.5 !w-2.5 !border-0 !bg-transparent !opacity-0'
-
-const graphNodeClassName = cn(
-  'relative flex size-full rounded-xl',
-  'bg-primary text-white',
+const graphEdgeLookup = new Map(
+  graphEdges.map((edge) => [`${edge.from}:${edge.to}`, edge] as const),
 )
-
-const graphEdgeClassName =
-  'fill-none stroke-[rgba(71,85,105,0.52)] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:4]'
 
 const graphMarkerColor = 'rgba(71, 85, 105, 0.52)'
 
@@ -360,6 +352,7 @@ const graphTokenClassName = cn(
   'bg-mist-800',
   'text-white shadow-[0_14px_24px_-18px_rgba(2,132,199,0.85),0_0_0_1px_rgba(255,255,255,0.08)]',
 )
+const graphTokenRadius = 20
 
 function sourceHandleId(side: AnchorSide) {
   return `source-${side}`
@@ -448,6 +441,108 @@ function transitionStart(fromStatus: ShipmentStatus | null, toStatus: ShipmentSt
   return nodeCenter(fromStatus)
 }
 
+function compactPathPoints(points: GraphPoint[]) {
+  return points.filter((currentPoint, index, allPoints) => {
+    if (index === 0) {
+      return true
+    }
+
+    const previousPoint = allPoints[index - 1]
+    return currentPoint.x !== previousPoint.x || currentPoint.y !== previousPoint.y
+  })
+}
+
+function midpoint(fromPoint: GraphPoint, toPoint: GraphPoint): GraphPoint {
+  return point((fromPoint.x + toPoint.x) / 2, (fromPoint.y + toPoint.y) / 2)
+}
+
+function buildTransitionPoints(transition: SimulatorGraphTransition) {
+  const start = transitionStart(transition.fromStatus, transition.toStatus)
+  const end = nodeCenter(transition.toStatus)
+
+  const routePoints = transition.fromStatus
+    ? graphEdgeLookup.get(`${transition.fromStatus}:${transition.toStatus}`)?.routePoints
+    : undefined
+
+  const points = compactPathPoints(
+    routePoints?.length ? [start, ...routePoints, end] : [start, end],
+  )
+
+  if (points.length === 2) {
+    return [points[0], midpoint(points[0], points[1]), points[1]]
+  }
+
+  return points
+}
+
+function buildTransitionMotionFrames(transition: SimulatorGraphTransition) {
+  const points = buildTransitionPoints(transition)
+
+  if (points.length === 0) {
+    const end = nodeCenter(transition.toStatus)
+
+    return {
+      x: [end.x - graphTokenRadius],
+      y: [end.y - graphTokenRadius],
+      times: [0],
+    }
+  }
+
+  let totalLength = 0
+  const cumulativeLengths = [0]
+
+  for (let index = 1; index < points.length; index += 1) {
+    const previousPoint = points[index - 1]
+    const currentPoint = points[index]
+
+    totalLength += Math.hypot(currentPoint.x - previousPoint.x, currentPoint.y - previousPoint.y)
+    cumulativeLengths.push(totalLength)
+  }
+
+  const times =
+    totalLength === 0
+      ? points.map((_, index) => index / Math.max(points.length - 1, 1))
+      : cumulativeLengths.map((length) => length / totalLength)
+
+  return {
+    x: points.map((currentPoint) => currentPoint.x - graphTokenRadius),
+    y: points.map((currentPoint) => currentPoint.y - graphTokenRadius),
+    times,
+  }
+}
+
+function buildTransitionOpacityKeyframes(pointCount: number) {
+  if (pointCount <= 1) {
+    return [0.95]
+  }
+
+  return Array.from({ length: pointCount }, (_, index) => {
+    if (index === 0 || index === pointCount - 1) {
+      return 0
+    }
+
+    return 1
+  })
+}
+
+function buildTransitionScaleKeyframes(pointCount: number) {
+  if (pointCount <= 1) {
+    return [1]
+  }
+
+  return Array.from({ length: pointCount }, (_, index) => {
+    if (index === 0) {
+      return 0.86
+    }
+
+    if (index === pointCount - 1) {
+      return 0.92
+    }
+
+    return 1
+  })
+}
+
 function countForStatus(
   status: ShipmentStatus,
   activeCounts: Record<ShipmentStatus, number>,
@@ -460,21 +555,21 @@ function countForStatus(
 
 function ShipmentStateNode({ data }: NodeProps<ShipmentGraphNode>) {
   return (
-    <div className={graphNodeClassName}>
+    <div className="relative flex size-full rounded-xl bg-primary text-white">
       {graphHandleSides.map((side) => (
         <Fragment key={side}>
           <Handle
             id={sourceHandleId(side)}
             type="source"
             position={anchorPositions[side]}
-            className={graphHandleClassName}
+            className="pointer-events-none size-2.5! border-0! bg-transparent! opacity-0!"
             isConnectable={false}
           />
           <Handle
             id={targetHandleId(side)}
             type="target"
             position={anchorPositions[side]}
-            className={graphHandleClassName}
+            className="pointer-events-none size-2.5! border-0! bg-transparent! opacity-0!"
             isConnectable={false}
           />
         </Fragment>
@@ -511,8 +606,8 @@ function ShipmentStateEdge({
     <BaseEdge
       id={id}
       path={path}
-      className={graphEdgeClassName}
       markerEnd={markerEnd}
+      style={{ strokeWidth: 2, stroke: 'oklch(59.6% 0.145 163.225)', markerEnd: 'oklch(59.6% 0.145 163.225)' }}
       interactionWidth={0}
     />
   )
@@ -539,17 +634,9 @@ function buildEdgePath({
   targetX: number
   targetY: number
 }) {
-  const points = (routePoints?.length
-    ? routePoints
-    : [point(sourceX, sourceY), point(targetX, targetY)]
-  ).filter((currentPoint, index, allPoints) => {
-    if (index === 0) {
-      return true
-    }
-
-    const previousPoint = allPoints[index - 1]
-    return currentPoint.x !== previousPoint.x || currentPoint.y !== previousPoint.y
-  })
+  const points = compactPathPoints(
+    routePoints?.length ? routePoints : [point(sourceX, sourceY), point(targetX, targetY)],
+  )
 
   return points
     .map((currentPoint, index) => `${index === 0 ? 'M' : 'L'} ${currentPoint.x} ${currentPoint.y}`)
@@ -665,39 +752,41 @@ export function SimulatorStateGraph({
                 <ViewportPortal>
                   <AnimatePresence>
                     {transitions.map((transition, index) => {
-                      const start = transitionStart(transition.fromStatus, transition.toStatus)
-                      const end = nodeCenter(transition.toStatus)
+                      const motionFrames = buildTransitionMotionFrames(transition)
+                      const pointCount = motionFrames.x.length
 
                       return (
                         <motion.div
                           key={transition.id}
                           className={graphTokenClassName}
+                          title={transition.reference}
                           initial={{
-                            x: start.x - 38,
-                            y: start.y - 16,
-                            opacity: 0,
-                            scale: 0.86,
+                            x: motionFrames.x[0],
+                            y: motionFrames.y[0],
+                            opacity: prefersReducedMotion ? 0.95 : 0,
+                            scale: prefersReducedMotion ? 1 : 0.86,
                           }}
                           animate={
                             prefersReducedMotion
                               ? {
-                                  x: end.x - 38,
-                                  y: end.y - 16,
+                                  x: motionFrames.x[pointCount - 1],
+                                  y: motionFrames.y[pointCount - 1],
                                   opacity: 0.95,
                                   scale: 1,
                                 }
                               : {
-                                  x: end.x - 38,
-                                  y: end.y - 16,
-                                  opacity: [0, 1, 1, 0],
-                                  scale: [0.86, 1, 1, 0.92],
+                                  x: motionFrames.x,
+                                  y: motionFrames.y,
+                                  opacity: buildTransitionOpacityKeyframes(pointCount),
+                                  scale: buildTransitionScaleKeyframes(pointCount),
                                 }
                           }
                           exit={{ opacity: 0 }}
                           transition={{
                             duration: prefersReducedMotion ? 0.1 : 1.6,
                             delay: prefersReducedMotion ? 0 : index * 0.06,
-                            ease: [0.22, 1, 0.36, 1],
+                            ease: 'linear',
+                            times: prefersReducedMotion ? undefined : motionFrames.times,
                           }}
                         >
                           <Package />
