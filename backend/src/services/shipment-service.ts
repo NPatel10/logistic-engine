@@ -35,6 +35,12 @@ type ShipmentCreateInput = {
   metadata?: Record<string, unknown>;
 };
 
+type ShipmentCreateOptions = {
+  sourceType?: EventSourceType;
+  reason?: string;
+  metadata?: Record<string, unknown>;
+};
+
 type ShipmentFilters = {
   status?: ShipmentStatus;
   partnerCode?: string;
@@ -92,6 +98,29 @@ export async function getUserList() {
     .from(users)
     .innerJoin(roles, eq(users.roleId, roles.id))
     .orderBy(users.name);
+}
+
+export async function getOperationsManagerActor() {
+  const rows = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      roleKey: roles.key,
+      roleName: roles.name,
+    })
+    .from(users)
+    .innerJoin(roles, eq(users.roleId, roles.id))
+    .where(eq(roles.key, "operations_manager"))
+    .limit(1);
+
+  const actor = rows[0];
+
+  if (!actor) {
+    throw new ApiError(500, "Operations manager seed user is not available.");
+  }
+
+  return actor;
 }
 
 export async function getShipmentRecord(shipmentId: string) {
@@ -255,6 +284,7 @@ export async function getShipmentDetail(shipmentId: string) {
 export async function createShipment(
   input: ShipmentCreateInput,
   actor: CurrentUser,
+  options: ShipmentCreateOptions = {},
 ) {
   const partnerRows = await db
     .select()
@@ -297,14 +327,15 @@ export async function createShipment(
     shipmentId: shipment.id,
     fromStatus: null,
     toStatus: "created",
-    sourceType: "user",
-    reason: "Shipment created from the ops dashboard.",
+    sourceType: options.sourceType ?? "user",
+    reason: options.reason ?? "Shipment created from the ops dashboard.",
     actedByUserId: actor.id,
     webhookEventId: null,
     jobRunId: null,
     metadata: {
       reference,
       actorRole: actor.roleKey,
+      ...options.metadata,
     },
   });
 

@@ -598,9 +598,9 @@ export function WebhookSimulatorCard({
   return (
     <Card className="border border-white/10 bg-slate-950 text-slate-50 shadow-2xl shadow-slate-900/25">
       <CardHeader>
-        <CardTitle>Webhook Simulator</CardTitle>
+        <CardTitle>Manual Event Injector</CardTitle>
         <CardDescription className="text-slate-300">
-          Trigger partner updates without leaving the UI. This feeds the BullMQ worker path.
+          Trigger partner updates without leaving the UI. This feeds the BullMQ worker path but stays outside the live simulator board.
         </CardDescription>
       </CardHeader>
       <CardContent>

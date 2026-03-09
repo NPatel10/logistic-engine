@@ -12,6 +12,7 @@ import { registerDashboardRoutes } from "@/modules/dashboard-routes";
 import { registerExceptionRoutes } from "@/modules/exception-routes";
 import { registerJobRoutes } from "@/modules/job-routes";
 import { registerShipmentRoutes } from "@/modules/shipment-routes";
+import { registerSimulatorRoutes } from "@/modules/simulator-routes";
 import { registerWebhookRoutes } from "@/modules/webhook-routes";
 
 export function createApp() {
@@ -77,6 +78,7 @@ export function createApp() {
   registerShipmentRoutes(privateApi);
   registerExceptionRoutes(privateApi);
   registerJobRoutes(privateApi);
+  registerSimulatorRoutes(privateApi);
   app.use("/api", privateApi);
 
   app.use((error: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {

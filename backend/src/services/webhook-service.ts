@@ -4,12 +4,17 @@ import { z } from "zod";
 import { db } from "@/db/client";
 import { partners, webhookEvents } from "@/db/schema";
 import { SHIPMENT_STATUSES } from "@/domain/constants";
+import type { SimulatorRetryPolicy } from "@/domain/simulator";
 import { ApiError } from "@/lib/errors";
 import { carrierWebhookQueue } from "@/queues";
 import {
   createAutomaticException,
 } from "@/services/exception-service";
 import { createJobRun, finishJobRun } from "@/services/job-service";
+import {
+  handleSimulatorWebhookFailure,
+  handleSimulatorWebhookProcessed,
+} from "@/services/simulator-service";
 import {
   applyShipmentTransition,
   getShipmentByReference,
@@ -38,6 +43,14 @@ export type CarrierWebhookPayload = z.infer<typeof carrierWebhookPayloadSchema>;
 export async function ingestCarrierWebhook(
   partnerCode: string,
   payload: CarrierWebhookPayload,
+  options?: {
+    simulator?: {
+      failureProbability: number;
+      virtualOccurredAtMs: number;
+      retryPolicy: SimulatorRetryPolicy;
+      simulatorEventId?: string;
+    };
+  },
 ) {
   const partnerRows = await db
     .select()
@@ -71,6 +84,15 @@ export async function ingestCarrierWebhook(
       eventType: payload.status,
       status: "received",
       payload: payload as Record<string, unknown>,
+      isSimulatorEvent: Boolean(options?.simulator),
+      simulatorContext: options?.simulator
+        ? {
+            failureProbability: options.simulator.failureProbability,
+            virtualOccurredAtMs: options.simulator.virtualOccurredAtMs,
+            retryPolicy: options.simulator.retryPolicy,
+            simulatorEventId: options.simulator.simulatorEventId ?? null,
+          }
+        : null,
       failureReason: null,
     })
     .onConflictDoNothing({
@@ -105,9 +127,18 @@ export async function ingestCarrierWebhook(
     {
       webhookEventId: webhookEvent.id,
     },
-    {
-      jobId: webhookEvent.id,
-    },
+    options?.simulator
+      ? {
+          jobId: webhookEvent.id,
+          attempts: options.simulator.retryPolicy.attempts,
+          backoff: {
+            type: options.simulator.retryPolicy.backoffStrategy,
+            delay: options.simulator.retryPolicy.baseDelayMs,
+          },
+        }
+      : {
+          jobId: webhookEvent.id,
+        },
   );
 
   return {
@@ -122,8 +153,11 @@ export async function processCarrierWebhookEvent(params: {
   queueName: string;
   jobId: string;
   attemptNumber: number;
+  maxAttempts: number;
 }) {
   let jobRunId: string | null = null;
+  let shipmentIdForFailure: string | null = null;
+  let webhookWasSimulatorEvent = false;
 
   try {
     const rows = await db
@@ -137,6 +171,9 @@ export async function processCarrierWebhookEvent(params: {
     if (!webhookEvent) {
       throw new ApiError(404, "Webhook event not found.");
     }
+
+    webhookWasSimulatorEvent = webhookEvent.isSimulatorEvent;
+    shipmentIdForFailure = webhookEvent.shipmentId ?? null;
 
     const payload = carrierWebhookPayloadSchema.parse(
       webhookEvent.payload,
@@ -180,6 +217,14 @@ export async function processCarrierWebhookEvent(params: {
       throw new ApiError(404, "Shipment linked to webhook event was not found.");
     }
 
+    if (
+      webhookEvent.isSimulatorEvent &&
+      webhookEvent.simulatorContext &&
+      Math.random() * 100 < webhookEvent.simulatorContext.failureProbability
+    ) {
+      throw new Error("Simulator injected webhook processing failure.");
+    }
+
     if (shipment.currentStatus !== payload.status) {
       await applyShipmentTransition({
         shipmentId: shipment.id,
@@ -199,6 +244,7 @@ export async function processCarrierWebhookEvent(params: {
     }
 
     const exceptionConfig = getAutomaticExceptionForStatus(payload.status);
+    let exceptionOpened = false;
     if (exceptionConfig) {
       await createAutomaticException({
         shipmentId: shipment.id,
@@ -207,6 +253,7 @@ export async function processCarrierWebhookEvent(params: {
         description: payload.reason ?? exceptionConfig.description,
         openedFromStatus: payload.status,
       });
+      exceptionOpened = true;
     }
 
     await db
@@ -222,6 +269,15 @@ export async function processCarrierWebhookEvent(params: {
       jobRunId,
       status: "completed",
     });
+
+    if (webhookEvent.isSimulatorEvent) {
+      await handleSimulatorWebhookProcessed({
+        shipmentId: shipment.id,
+        webhookEventId: webhookEvent.id,
+        processedStatus: payload.status,
+        exceptionOpened,
+      });
+    }
 
     return {
       webhookEventId: webhookEvent.id,
@@ -246,6 +302,18 @@ export async function processCarrierWebhookEvent(params: {
           error instanceof Error ? error.message : "Unknown webhook processing error.",
       })
       .where(eq(webhookEvents.id, params.webhookEventId));
+
+    if (webhookWasSimulatorEvent && shipmentIdForFailure) {
+      await handleSimulatorWebhookFailure({
+        shipmentId: shipmentIdForFailure,
+        webhookEventId: params.webhookEventId,
+        jobRunId,
+        attemptNumber: params.attemptNumber,
+        maxAttempts: params.maxAttempts,
+        failureReason:
+          error instanceof Error ? error.message : "Unknown webhook processing error.",
+      });
+    }
 
     throw error;
   }

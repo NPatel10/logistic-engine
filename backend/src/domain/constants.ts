@@ -59,6 +59,63 @@ export type JobRunStatus = (typeof JOB_RUN_STATUSES)[number];
 export const SHIPMENT_PRIORITIES = ["standard", "express"] as const;
 export type ShipmentPriority = (typeof SHIPMENT_PRIORITIES)[number];
 
+export const SIMULATOR_LIFECYCLE_STATES = [
+  "idle",
+  "running",
+  "paused",
+  "stopped",
+] as const;
+export type SimulatorLifecycleState =
+  (typeof SIMULATOR_LIFECYCLE_STATES)[number];
+
+export const SIMULATOR_SHIPMENT_STATES = [
+  "active",
+  "blocked_exception",
+  "blocked_failed_job",
+  "completed",
+] as const;
+export type SimulatorShipmentState =
+  (typeof SIMULATOR_SHIPMENT_STATES)[number];
+
+export const SIMULATOR_EVENT_TYPES = [
+  "create_shipment",
+  "emit_pickup_scheduled",
+  "emit_partner_webhook",
+] as const;
+export type SimulatorEventType = (typeof SIMULATOR_EVENT_TYPES)[number];
+
+export const SIMULATOR_EVENT_STATUSES = [
+  "pending",
+  "processing",
+  "completed",
+  "cancelled",
+  "failed",
+] as const;
+export type SimulatorEventStatus = (typeof SIMULATOR_EVENT_STATUSES)[number];
+
+export const SIMULATOR_BACKOFF_STRATEGIES = [
+  "fixed",
+  "exponential",
+] as const;
+export type SimulatorBackoffStrategy =
+  (typeof SIMULATOR_BACKOFF_STRATEGIES)[number];
+
+export const SIMULATOR_ACTIVITY_SEVERITIES = [
+  "info",
+  "warning",
+  "error",
+] as const;
+export type SimulatorActivitySeverity =
+  (typeof SIMULATOR_ACTIVITY_SEVERITIES)[number];
+
+export const TERMINAL_SHIPMENT_STATUSES = [
+  "delivered",
+  "returned",
+  "cancelled",
+] as const;
+export type TerminalShipmentStatus =
+  (typeof TERMINAL_SHIPMENT_STATUSES)[number];
+
 export const SHIPMENT_STATUS_LABELS: Record<ShipmentStatus, string> = {
   created: "Created",
   pickup_scheduled: "Pickup Scheduled",

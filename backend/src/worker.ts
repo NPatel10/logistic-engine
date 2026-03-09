@@ -10,6 +10,7 @@ import {
   applyShipmentTransition,
   getShipmentRecord,
 } from "@/services/shipment-service";
+import { runSimulatorSchedulerTick } from "@/services/simulator-service";
 import { processCarrierWebhookEvent } from "@/services/webhook-service";
 
 const queueNames = {
@@ -34,6 +35,7 @@ const webhookWorker = new Worker(
       queueName: queueNames.carrierWebhooks,
       jobId: String(job.id ?? job.name),
       attemptNumber: job.attemptsMade + 1,
+      maxAttempts: job.opts.attempts ?? 1,
     }),
   {
     connection: workerConnection,
@@ -49,6 +51,7 @@ const retryWorker = new Worker(
       queueName: queueNames.retryJobs,
       jobId: String(job.id ?? job.name),
       attemptNumber: job.attemptsMade + 1,
+      maxAttempts: job.opts.attempts ?? 1,
     }),
   {
     connection: workerConnection,
@@ -138,8 +141,25 @@ for (const worker of [webhookWorker, retryWorker, delayedFollowUpWorker]) {
 
 logger.info("Worker processes started.");
 
+let simulatorTickInFlight = false;
+const simulatorTickHandle = setInterval(() => {
+  if (simulatorTickInFlight) {
+    return;
+  }
+
+  simulatorTickInFlight = true;
+  void runSimulatorSchedulerTick()
+    .catch((error) => {
+      logger.error({ error }, "Simulator scheduler tick failed.");
+    })
+    .finally(() => {
+      simulatorTickInFlight = false;
+    });
+}, 1_000);
+
 async function shutdown(signal: string) {
   logger.info({ signal }, "Shutting down worker process.");
+  clearInterval(simulatorTickHandle);
   await Promise.all([
     webhookWorker.close(),
     retryWorker.close(),

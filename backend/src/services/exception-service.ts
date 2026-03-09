@@ -12,6 +12,10 @@ import { logger } from "@/lib/logger";
 import { ApiError } from "@/lib/errors";
 import type { CurrentUser } from "@/modules/auth";
 import {
+  handleSimulatorExceptionResolved,
+  isSimulatorShipment,
+} from "@/services/simulator-service";
+import {
   applyShipmentTransition,
   getShipmentDetail,
   getShipmentRecord,
@@ -148,7 +152,15 @@ export async function resolveException(
   });
 
   let followUpScheduled = false;
-  if (targetStatus === "out_for_delivery") {
+  const simulatorManagedShipment = await isSimulatorShipment(shipment.id);
+
+  if (simulatorManagedShipment) {
+    await handleSimulatorExceptionResolved({
+      shipmentId: shipment.id,
+      exceptionId,
+      reason: `Exception resolved via ${input.action}.`,
+    });
+  } else if (targetStatus === "out_for_delivery") {
     try {
       await delayedFollowUpQueue.add(
         "delivery_follow_up",

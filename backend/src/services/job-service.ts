@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import { db } from "@/db/client";
 import { jobRuns } from "@/db/schema";
@@ -57,4 +57,33 @@ export async function listFailedJobRuns() {
     .where(eq(jobRuns.status, "failed"))
     .orderBy(desc(jobRuns.executedAt))
     .limit(25);
+}
+
+export async function markLatestFailedJobRunRequeued(webhookEventId: string) {
+  const rows = await db
+    .select({
+      id: jobRuns.id,
+    })
+    .from(jobRuns)
+    .where(
+      and(eq(jobRuns.webhookEventId, webhookEventId), eq(jobRuns.status, "failed")),
+    )
+    .orderBy(desc(jobRuns.executedAt))
+    .limit(1);
+
+  const latest = rows[0];
+  if (!latest) {
+    return null;
+  }
+
+  const [jobRun] = await db
+    .update(jobRuns)
+    .set({
+      status: "requeued",
+      finishedAt: new Date(),
+    })
+    .where(eq(jobRuns.id, latest.id))
+    .returning();
+
+  return jobRun ?? null;
 }

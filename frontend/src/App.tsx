@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/layout'
 import { DashboardPage } from '@/pages/dashboard-page'
 import { ExceptionsPage } from '@/pages/exceptions-page'
+import { ManualEventsPage } from '@/pages/manual-events-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { ShipmentCreatePage } from '@/pages/shipment-create-page'
 import { ShipmentDetailPage } from '@/pages/shipment-detail-page'
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="/shipments/:shipmentId" element={<ShipmentDetailPage />} />
         <Route path="/exceptions" element={<ExceptionsPage />} />
         <Route path="/simulator" element={<SimulatorPage />} />
+        <Route path="/manual-events" element={<ManualEventsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

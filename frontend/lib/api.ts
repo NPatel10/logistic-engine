@@ -239,6 +239,130 @@ export type WebhookSimulatorInput = {
   metadata?: Record<string, unknown>
 }
 
+export type SimulatorLifecycleState =
+  | 'idle'
+  | 'running'
+  | 'paused'
+  | 'stopped'
+
+export type SimulatorRuntimeState =
+  | 'active'
+  | 'blocked_exception'
+  | 'blocked_failed_job'
+  | 'completed'
+
+export type SimulatorEventType =
+  | 'create_shipment'
+  | 'emit_pickup_scheduled'
+  | 'emit_partner_webhook'
+
+export type SimulatorBackoffStrategy = 'fixed' | 'exponential'
+
+export type SimulatorOutcomeProbabilities = {
+  delivered: number
+  delayed: number
+  delivery_failed: number
+  returned: number
+}
+
+export type SimulatorRetryPolicy = {
+  attempts: number
+  baseDelayMs: number
+  backoffStrategy: SimulatorBackoffStrategy
+}
+
+export type SimulatorOverview = {
+  state: {
+    lifecycleState: SimulatorLifecycleState
+    virtualCurrentTimeMs: number
+    lastRealTickAt: string | null
+    speedMultiplier: number
+    creationIntervalSeconds: number
+    maxActiveShipments: number
+    outcomeProbabilities: SimulatorOutcomeProbabilities
+    webhookFailureProbability: number
+    retryPolicy: SimulatorRetryPolicy
+    createdShipmentCount: number
+    lastResetAt: string
+  }
+  summary: {
+    activeByStatus: Partial<Record<ShipmentStatus, number>>
+    activeTotal: number
+    blockedTotal: number
+    openExceptions: number
+    failedJobs: number
+    manualInterventionRequired: number
+    completedTotal: number
+    completedByStatus: Partial<Record<ShipmentStatus, number>>
+    pendingEvents: number
+  }
+}
+
+export type SimulatorActiveShipment = {
+  shipmentId: string
+  reference: string
+  currentStatus: ShipmentStatus
+  priority: ShipmentPriority
+  senderCity: string
+  receiverCity: string
+  partnerName: string
+  updatedAt: string
+  runtimeState: SimulatorRuntimeState
+  plannedTerminalStatus: ShipmentStatus | null
+  nextPlannedAction: SimulatorEventType | null
+  nextEventAtVirtualMs: number | null
+  latestFailureReason: string | null
+  requiresManualIntervention: boolean
+  latestWebhookEventId: string | null
+  latestFailedJobRunId: string | null
+  openExceptions: Array<{
+    id: string
+    type: string
+    title: string
+    description: string
+  }>
+  latestFailedJob: {
+    id: string
+    queueName: string
+    jobName: string
+    attemptNumber: number
+    failureReason: string | null
+    status: string
+    executedAt: string
+    finishedAt: string | null
+    webhookEventId: string | null
+  } | null
+  latestWebhookEvent: {
+    id: string
+    eventType: string
+    status: string
+    failureReason: string | null
+    processedAt: string | null
+    receivedAt: string
+  } | null
+}
+
+export type SimulatorActivity = {
+  id: string
+  severity: 'info' | 'warning' | 'error'
+  eventType: string
+  shipmentId: string | null
+  shipmentReference: string | null
+  description: string
+  virtualTimestampMs: number | null
+  metadata: Record<string, unknown>
+  createdAt: string
+}
+
+export type SimulatorConfigPatch = Partial<{
+  speedMultiplier: number
+  creationIntervalSeconds: number
+  maxActiveShipments: number
+  webhookFailureProbability: number
+  outcomeProbabilities: Partial<SimulatorOutcomeProbabilities>
+  retryPolicy: Partial<SimulatorRetryPolicy>
+}>
+
 export async function getCurrentUser() {
   return request<CurrentUserResponse>('/auth/me')
 }
@@ -339,6 +463,49 @@ export async function requeueWebhookApi(webhookEventId: string) {
   )
 }
 
+export async function getSimulatorOverviewApi() {
+  return request<SimulatorOverview>('/simulator')
+}
+
+export async function getSimulatorShipmentsApi() {
+  return request<SimulatorActiveShipment[]>('/simulator/shipments')
+}
+
+export async function getSimulatorSummaryApi() {
+  return request<SimulatorOverview['summary']>('/simulator/summary')
+}
+
+export async function getSimulatorEventsApi(limit = 40) {
+  return request<SimulatorActivity[]>(`/simulator/events?limit=${limit}`)
+}
+
+async function controlSimulatorApi(
+  action: 'start' | 'pause' | 'reset',
+) {
+  return request<SimulatorOverview>(`/simulator/${action}`, {
+    method: 'POST',
+  })
+}
+
+export async function startSimulatorApi() {
+  return controlSimulatorApi('start')
+}
+
+export async function pauseSimulatorApi() {
+  return controlSimulatorApi('pause')
+}
+
+export async function resetSimulatorApi() {
+  return controlSimulatorApi('reset')
+}
+
+export async function updateSimulatorConfigApi(payload: SimulatorConfigPatch) {
+  return request<SimulatorOverview>('/simulator/config', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
 export async function invalidateOperationalQueries(
   queryClient: QueryClient,
   shipmentId?: string,
@@ -349,6 +516,10 @@ export async function invalidateOperationalQueries(
     queryClient.invalidateQueries({ queryKey: ['exceptions'] }),
     queryClient.invalidateQueries({ queryKey: ['jobs', 'failed'] }),
     queryClient.invalidateQueries({ queryKey: ['metadata'] }),
+    queryClient.invalidateQueries({ queryKey: ['simulator', 'overview'] }),
+    queryClient.invalidateQueries({ queryKey: ['simulator', 'shipments'] }),
+    queryClient.invalidateQueries({ queryKey: ['simulator', 'summary'] }),
+    queryClient.invalidateQueries({ queryKey: ['simulator', 'events'] }),
     shipmentId
       ? queryClient.invalidateQueries({
           queryKey: ['shipments', 'detail', shipmentId],

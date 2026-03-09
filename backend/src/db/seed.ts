@@ -17,6 +17,10 @@ import { logger } from "@/lib/logger";
 export async function seedDatabase() {
   await db.execute(sql`
     TRUNCATE TABLE
+      simulator_activity_log,
+      simulator_events,
+      simulator_shipments,
+      simulator_state,
       job_runs,
       webhook_events,
       shipment_exceptions,
