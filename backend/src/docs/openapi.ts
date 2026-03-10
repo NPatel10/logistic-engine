@@ -88,7 +88,7 @@ export const openApiDocument = {
     "/jobs/failed": {
       get: {
         tags: ["Jobs"],
-        summary: "List failed worker job runs",
+        summary: "List current unresolved failed worker jobs",
       },
     },
     "/jobs/webhooks/{webhookEventId}/requeue": {

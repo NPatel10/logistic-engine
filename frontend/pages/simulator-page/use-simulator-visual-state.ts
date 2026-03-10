@@ -169,8 +169,44 @@ export function useSimulatorVisualState({
     const transitionBatch: SimulatorGraphTransition[] = []
 
     for (const event of [...newEvents].reverse()) {
+      if (!event.shipmentId) {
+        continue
+      }
+
+      if (event.eventType === 'webhook_failed') {
+        const currentStatus = knownShipmentStatusesRef.current[event.shipmentId] ?? null
+
+        if (!currentStatus) {
+          continue
+        }
+
+        transitionBatch.push({
+          id: `${event.id}-failed-job`,
+          reference: event.shipmentReference ?? event.shipmentId.slice(0, 8),
+          fromStatus: currentStatus,
+          toStatus: 'failed_job',
+        })
+        continue
+      }
+
+      if (event.eventType === 'webhook_requeued') {
+        const currentStatus = knownShipmentStatusesRef.current[event.shipmentId] ?? null
+
+        if (!currentStatus) {
+          continue
+        }
+
+        transitionBatch.push({
+          id: `${event.id}-requeued`,
+          reference: event.shipmentReference ?? event.shipmentId.slice(0, 8),
+          fromStatus: 'failed_job',
+          toStatus: currentStatus,
+        })
+        continue
+      }
+
       const targetStatus = getTransitionStatusFromEvent(event)
-      if (!targetStatus || !event.shipmentId) {
+      if (!targetStatus) {
         continue
       }
 

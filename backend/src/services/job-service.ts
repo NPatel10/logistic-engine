@@ -1,7 +1,7 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "@/db/client";
-import { jobRuns } from "@/db/schema";
+import { jobRuns, webhookEvents } from "@/db/schema";
 import type { JobRunStatus } from "@/domain/constants";
 
 type CreateJobRunInput = {
@@ -50,13 +50,78 @@ export async function finishJobRun(params: {
   return jobRun;
 }
 
-export async function listFailedJobRuns() {
-  return db
-    .select()
-    .from(jobRuns)
-    .where(eq(jobRuns.status, "failed"))
-    .orderBy(desc(jobRuns.executedAt))
-    .limit(25);
+async function getCurrentFailedJobRunsSnapshot() {
+  const failedWebhookRows = await db
+    .select({
+      id: webhookEvents.id,
+    })
+    .from(webhookEvents)
+    .where(eq(webhookEvents.status, "failed"));
+
+  const failedWebhookIds = failedWebhookRows.map((row) => row.id);
+
+  const [failedWebhookJobRuns, standaloneJobRuns] = await Promise.all([
+    failedWebhookIds.length === 0
+      ? Promise.resolve([] as Array<typeof jobRuns.$inferSelect>)
+      : db
+          .select()
+          .from(jobRuns)
+          .where(
+            and(
+              inArray(jobRuns.webhookEventId, failedWebhookIds),
+              eq(jobRuns.status, "failed"),
+            ),
+          )
+          .orderBy(desc(jobRuns.executedAt)),
+    db
+      .select()
+      .from(jobRuns)
+      .where(isNull(jobRuns.webhookEventId))
+      .orderBy(desc(jobRuns.executedAt)),
+  ]);
+
+  const latestFailedWebhookJobByEventId = new Map<
+    string,
+    typeof jobRuns.$inferSelect
+  >();
+
+  for (const jobRun of failedWebhookJobRuns) {
+    if (!jobRun.webhookEventId) {
+      continue;
+    }
+
+    if (!latestFailedWebhookJobByEventId.has(jobRun.webhookEventId)) {
+      latestFailedWebhookJobByEventId.set(jobRun.webhookEventId, jobRun);
+    }
+  }
+
+  const latestStandaloneJobById = new Map<string, typeof jobRuns.$inferSelect>();
+
+  for (const jobRun of standaloneJobRuns) {
+    if (!latestStandaloneJobById.has(jobRun.jobId)) {
+      latestStandaloneJobById.set(jobRun.jobId, jobRun);
+    }
+  }
+
+  return [
+    ...latestFailedWebhookJobByEventId.values(),
+    ...Array.from(latestStandaloneJobById.values()).filter(
+      (jobRun) => jobRun.status === "failed",
+    ),
+  ].sort(
+    (left, right) =>
+      right.executedAt.getTime() - left.executedAt.getTime(),
+  );
+}
+
+export async function listFailedJobRuns(limit = 25) {
+  const rows = await getCurrentFailedJobRunsSnapshot();
+  return rows.slice(0, limit);
+}
+
+export async function countCurrentFailedJobRuns() {
+  const rows = await getCurrentFailedJobRunsSnapshot();
+  return rows.length;
 }
 
 export async function markLatestFailedJobRunRequeued(webhookEventId: string) {

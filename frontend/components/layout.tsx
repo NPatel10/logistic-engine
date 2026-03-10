@@ -19,9 +19,9 @@ export function AppLayout() {
   const navItems = [
     { to: '/', label: 'Dashboard' },
     { to: '/shipments', label: 'Shipments' },
-    { to: '/exceptions', label: 'Exceptions' },
+    // { to: '/exceptions', label: 'Exceptions' },
     { to: '/simulator', label: 'Simulator' },
-    { to: '/manual-events', label: 'Manual Events' },
+    // { to: '/manual-events', label: 'Manual Events' },
   ]
 
   return (

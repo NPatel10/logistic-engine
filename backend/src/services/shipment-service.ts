@@ -2,7 +2,6 @@ import { and, count, desc, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db/client";
 import {
-  jobRuns,
   partners,
   roles,
   shipmentExceptions,
@@ -18,6 +17,7 @@ import type {
 import { SHIPMENT_STATUS_LABELS } from "@/domain/constants";
 import { ApiError } from "@/lib/errors";
 import type { CurrentUser } from "@/modules/auth";
+import { countCurrentFailedJobRuns } from "@/services/job-service";
 import { getShipmentTimeline } from "@/services/timeline-service";
 import { assertTransitionAllowed, getAllowedTransitions } from "@/services/workflow";
 
@@ -415,12 +415,7 @@ export async function getDashboardSummary() {
         })
         .from(shipmentExceptions)
         .where(eq(shipmentExceptions.status, "open")),
-      db
-        .select({
-          total: count(),
-        })
-        .from(jobRuns)
-        .where(eq(jobRuns.status, "failed")),
+      countCurrentFailedJobRuns(),
       db
         .select({
           total: count(),
@@ -441,7 +436,7 @@ export async function getDashboardSummary() {
   return {
     totalShipments: Number(totalShipments[0]?.total ?? 0),
     openExceptions: Number(openExceptions[0]?.total ?? 0),
-    failedJobs: Number(failedJobs[0]?.total ?? 0),
+    failedJobs: Number(failedJobs),
     partners: Number(partnerCount[0]?.total ?? 0),
     shipmentsByStatus,
   };

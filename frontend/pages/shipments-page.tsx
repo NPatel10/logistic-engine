@@ -59,7 +59,7 @@ export function ShipmentsPage() {
               Support Coordinator mode is read-only. Switch to Operations Manager to create shipments.
             </div>
           ) : null}
-          <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
+          <div className="grid items-end gap-4 md:grid-cols-[1fr_1fr_auto]">
             <label className="grid gap-2 text-sm">
               <span className="font-medium">Status Filter</span>
               <select
@@ -106,7 +106,7 @@ export function ShipmentsPage() {
                 ))}
               </select>
             </label>
-            <label className="flex items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+            <label className="h-11 flex items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
               <input
                 type="checkbox"
                 checked={filters.openExceptionOnly}

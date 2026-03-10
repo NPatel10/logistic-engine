@@ -61,7 +61,7 @@ export function ShipmentTable({
           <TableHead>Route</TableHead>
           <TableHead>Partner</TableHead>
           <TableHead>SLA</TableHead>
-          <TableHead>Exceptions</TableHead>
+          {/* <TableHead>Exceptions</TableHead> */}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -83,7 +83,7 @@ export function ShipmentTable({
             </TableCell>
             <TableCell>{shipment.partnerName}</TableCell>
             <TableCell>{shipment.slaHours}h</TableCell>
-            <TableCell>
+            {/* <TableCell>
               {shipment.openExceptions.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {shipment.openExceptions.map((exception) => (
@@ -95,7 +95,7 @@ export function ShipmentTable({
               ) : (
                 <span className="text-sm text-muted-foreground"></span>
               )}
-            </TableCell>
+            </TableCell> */}
           </TableRow>
         ))}
       </TableBody>
@@ -168,12 +168,12 @@ export function FailedJobsPanel({ jobs }: { jobs: FailedJobRun[] }) {
       <CardHeader>
         <CardTitle>Failed Jobs</CardTitle>
         <CardDescription>
-          Job retry attempts, reason for failure and manual requeue.
+          Current failed jobs that still need attention or manual requeue.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
         {jobs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No failed jobs currently recorded.</p>
+          <p className="text-sm text-muted-foreground">No unresolved failed jobs right now.</p>
         ) : (
           jobs.map((job) => (
             <div

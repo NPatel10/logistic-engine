@@ -143,6 +143,7 @@ export function SimulatorPage() {
         <SimulatorStateGraph
           activeCounts={graphActiveCounts}
           completedCounts={graphCompletedCounts}
+          failedJobCount={summary.failedJobs}
           transitions={graphTransitions}
         />
         <SimulatorConfigCard

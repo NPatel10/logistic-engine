@@ -68,7 +68,7 @@ export function DashboardPage() {
         <MetricCard
           label="Failed Jobs"
           value={summary.failedJobs}
-          description="Background jobs that need attention or manual requeue."
+          description="Currently unresolved background jobs that still need attention."
         />
         <MetricCard
           label="Partners"
