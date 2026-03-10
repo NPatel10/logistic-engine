@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
 import { getMetadata, getShipments } from '@/lib/api'
+import { usePageHeader } from '@/components/layout'
 import { statusLabels } from '@/lib/constants'
 import { updateUiStore, useUiStore } from '@/store/ui-store'
 import { ShipmentTable } from '@/components/ops-ui'
@@ -15,6 +16,11 @@ import {
 } from '@/components/ui/card'
 
 export function ShipmentsPage() {
+  usePageHeader(
+    'Shipments operations queue.',
+    'Filter active shipments by status, partner, and exception state, then drill into the workflow detail.',
+  )
+
   const role = useUiStore((state) => state.demoRole)
   const metadataQuery = useQuery({
     queryKey: ['metadata'],

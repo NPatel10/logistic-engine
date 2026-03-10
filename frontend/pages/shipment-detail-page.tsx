@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useParams } from 'react-router-dom'
 
-import { getShipmentDetailApi, getShipmentTimelineApi } from '@/lib/api'
+import { getMetadata, getShipmentDetailApi, getShipmentTimelineApi } from '@/lib/api'
+import { usePageHeader } from '@/components/layout'
 import { formatDateTime } from '@/lib/format'
 import { updateUiStore, useUiStore } from '@/store/ui-store'
 import {
   ExceptionResolutionCard,
+  ShipmentEditCard,
   ShipmentTransitionCard,
   StatusBadge,
 } from '@/components/forms'
@@ -37,6 +39,19 @@ export function ShipmentDetailPage() {
     enabled: Boolean(shipmentId),
     refetchInterval: 6_000,
   })
+  const metadataQuery = useQuery({
+    queryKey: ['metadata'],
+    queryFn: getMetadata,
+    staleTime: 60_000,
+  })
+  const shipment = detailQuery.data
+
+  usePageHeader(
+    'Shipment detail.',
+    shipment
+      ? 'With live timeline, exception handling, and workflow controls.'
+      : 'Inspect one shipment, follow its timeline, and handle transitions or exceptions from a single page.',
+  )
 
   if (!shipmentId) {
     return <Navigate to="/shipments" replace />
@@ -46,7 +61,6 @@ export function ShipmentDetailPage() {
     return <div className="p-6 text-sm text-muted-foreground">Loading shipment detail...</div>
   }
 
-  const shipment = detailQuery.data
   const timeline = timelineQuery.data?.timeline ?? []
 
   if (!shipment) {
@@ -64,25 +78,28 @@ export function ShipmentDetailPage() {
 
   return (
     <div className="grid gap-6">
-      <Card className="border border-white/10 bg-slate-950 text-slate-50 shadow-2xl shadow-slate-900/20">
+      <Card className="bg-primary text-slate-50 shadow-2xl shadow-slate-900/20">
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardDescription className="text-slate-300">Shipment</CardDescription>
+          <div className="flex flex-col items-baseline">
+            <CardDescription className="text-slate-300">Shipment</CardDescription>
+            <div className="flex gap-4 items-center">
               <CardTitle className="text-3xl">{shipment.reference}</CardTitle>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <StatusBadge status={shipment.currentStatus} />
-              <Badge variant="outline" className="border-white/20 bg-white/10 text-white">
-                {shipment.partnerName}
-              </Badge>
+              <StatusBadge
+                status={shipment.currentStatus}
+                surface="inverse"
+                className="text-lg p-4"
+              />
             </div>
           </div>
         </CardHeader>
-        <CardContent className="grid gap-4 lg:grid-cols-4">
+        <CardContent className="flex gap-4 flex-col lg:flex-row justify-between">
           <div>
             <div className="text-xs uppercase tracking-[0.28em] text-slate-400">Route</div>
             <div className="mt-2 text-lg">{shipment.senderCity} to {shipment.receiverCity}</div>
+          </div>
+          <div>
+            <div className="text-xs uppercase tracking-[0.28em] text-slate-400">Partner</div>
+            <div className="mt-2 text-lg">{shipment.partnerName}</div>
           </div>
           <div>
             <div className="text-xs uppercase tracking-[0.28em] text-slate-400">Priority</div>
@@ -109,28 +126,24 @@ export function ShipmentDetailPage() {
             disabled={role !== 'operations_manager'}
           />
 
-          <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
-            <CardHeader>
-              <CardTitle>Shipment Metadata</CardTitle>
-              <CardDescription>
-                Created by {shipment.createdByName} on {formatDateTime(shipment.createdAt)}.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3 text-sm text-muted-foreground">
-              <div>
-                <strong className="text-foreground">Sender:</strong> {shipment.senderName}
-              </div>
-              <div>
-                <strong className="text-foreground">Receiver:</strong> {shipment.receiverName}
-              </div>
-              <div>
-                <strong className="text-foreground">Metadata:</strong>{' '}
-                {Object.keys(shipment.metadata).length > 0
-                  ? JSON.stringify(shipment.metadata)
-                  : 'No metadata attached.'}
-              </div>
-            </CardContent>
-          </Card>
+          {metadataQuery.data ? (
+            <ShipmentEditCard
+              shipment={shipment}
+              partners={metadataQuery.data.partners}
+              disabled={role !== 'operations_manager'}
+            />
+          ) : (
+            <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
+              <CardHeader>
+                <CardTitle>Shipment Details</CardTitle>
+                <CardDescription>
+                  {metadataQuery.isError
+                    ? 'Unable to load editable shipment fields right now.'
+                    : 'Loading editable shipment fields and metadata...'}
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          )}
 
           <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
             <CardHeader>

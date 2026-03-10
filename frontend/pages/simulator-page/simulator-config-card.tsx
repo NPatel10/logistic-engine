@@ -46,7 +46,7 @@ export function SimulatorConfigCard({
         : 'Start'
 
   return (
-    <Card className="border border-white/10 bg-gray-100/50 shadow-xl shadow-black/5">
+    <Card className="absolute right-6 top-6 border border-white/20 bg-linear-to-br from-white/95 via-emerald-50 to-slate-100 shadow-xl backdrop-blur-sm">
       <CardHeader>
         <CardTitle>Logistic Operation Simulation</CardTitle>
         <CardDescription>

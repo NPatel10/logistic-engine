@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { getMetadata } from '@/lib/api'
+import { usePageHeader } from '@/components/layout'
 import { WebhookSimulatorCard } from '@/components/forms'
 import {
   Card,
@@ -11,6 +12,11 @@ import {
 } from '@/components/ui/card'
 
 export function ManualEventsPage() {
+  usePageHeader(
+    'Manual event tools.',
+    'Inject one-off carrier events and debug webhook flows without mixing them into the live simulator.',
+  )
+
   const metadataQuery = useQuery({
     queryKey: ['metadata'],
     queryFn: getMetadata,

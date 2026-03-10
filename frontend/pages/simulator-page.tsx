@@ -13,6 +13,7 @@ import {
   startSimulatorApi,
   updateSimulatorConfigApi,
 } from '@/lib/api'
+import { usePageHeader } from '@/components/layout'
 import { useUiStore } from '@/store/ui-store'
 
 import {
@@ -31,6 +32,11 @@ import { useSimulatorVisualState } from './simulator-page/use-simulator-visual-s
 import { SimulatorFlowListCard } from './simulator-page/simulator-flow-list-card'
 
 export function SimulatorPage() {
+  usePageHeader(
+    'Simulator control tower.',
+    'Tune simulator behavior, watch workflow state movement, and inspect live operational pressure in real time.',
+  )
+
   const queryClient = useQueryClient()
   const role = useUiStore((state) => state.demoRole)
   const canEdit = role === 'operations_manager'
@@ -138,8 +144,8 @@ export function SimulatorPage() {
   const shipmentsByStatus = buildShipmentsByStatus(shipments)
 
   return (
-    <div className="grid gap-6">
-      <section className="grid gap-4 xl:grid-cols-[1.4fr_0.6fr]">
+    <div className="grid gap-6 -mt-30">
+      <section className="relative">
         <SimulatorStateGraph
           activeCounts={graphActiveCounts}
           completedCounts={graphCompletedCounts}
@@ -167,11 +173,6 @@ export function SimulatorPage() {
           displayVirtualTimeMs={displayVirtualTimeMs}
         />
       </section>
-
-      {/* <SimulatorSummaryMetricsSection
-        summaryMetrics={summaryMetrics}
-        bumpedMetricKeys={bumpedMetricKeys}
-      /> */}
 
       <section className="grid gap-6 2xl:grid-cols-[1.55fr_0.85fr]">
         <SimulatorFlowListCard

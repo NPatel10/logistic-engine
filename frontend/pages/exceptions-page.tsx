@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { getExceptions, getFailedJobs } from '@/lib/api'
+import { usePageHeader } from '@/components/layout'
 import { useUiStore } from '@/store/ui-store'
 import { ExceptionQueue, FailedJobsPanel } from '@/components/ops-ui'
 import {
@@ -12,6 +13,11 @@ import {
 } from '@/components/ui/card'
 
 export function ExceptionsPage() {
+  usePageHeader(
+    'Exceptions and failed jobs.',
+    'Resolve operational interruptions and requeue failed workflow jobs from the same recovery surface.',
+  )
+
   const role = useUiStore((state) => state.demoRole)
   const exceptionsQuery = useQuery({
     queryKey: ['exceptions', 'open'],

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from '@tanstack/react-form'
 import { Link } from 'react-router-dom'
@@ -13,6 +13,7 @@ import {
   resolveExceptionApi,
   simulateWebhookApi,
   transitionShipmentApi,
+  updateShipmentApi,
 } from '@/lib/api'
 import {
   resolutionLabels,
@@ -31,6 +32,8 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { formatDateTime } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { useUiStore } from '@/store/ui-store'
 
 function FieldLabel({
@@ -80,21 +83,123 @@ function SelectInput({
   )
 }
 
-export function StatusBadge({ status }: { status: ShipmentStatus }) {
-  const variant =
-    status === 'delivery_failed' || status === 'delayed'
-      ? 'destructive'
-      : status === 'cancelled' || status === 'returned'
-        ? 'outline'
-        : status === 'delivered'
-          ? 'default'
-          : 'secondary'
+type StatusBadgeSurface = 'default' | 'inverse'
 
+function getStatusBadgeClassName(status: ShipmentStatus, surface: StatusBadgeSurface) {
+  if (surface === 'inverse') {
+    if (status === 'delivery_failed' || status === 'delayed') {
+      return 'border-amber-300/45 bg-amber-300/18 text-amber-100'
+    }
+
+    if (status === 'cancelled' || status === 'returned') {
+      return 'border-white/25 bg-white/10 text-white'
+    }
+
+    if (status === 'delivered') {
+      return 'border-emerald-300/45 bg-emerald-300/18 text-emerald-50'
+    }
+
+    return 'border-sky-300/40 bg-sky-300/18 text-sky-50'
+  }
+
+  if (status === 'delivery_failed' || status === 'delayed') {
+    return 'border-amber-300 bg-amber-100 text-amber-950'
+  }
+
+  if (status === 'cancelled' || status === 'returned') {
+    return 'border-slate-300 bg-slate-100 text-slate-800'
+  }
+
+  if (status === 'delivered') {
+    return 'border-emerald-300 bg-emerald-100 text-emerald-900'
+  }
+
+  return 'border-sky-300 bg-sky-100 text-sky-900'
+}
+
+export function StatusBadge({
+  status,
+  surface = 'default',
+  className,
+}: {
+  status: ShipmentStatus
+  surface?: StatusBadgeSurface
+  className?: string
+}) {
+  
   return (
-    <Badge variant={variant} className="capitalize">
+    <Badge
+      variant="outline"
+      className={cn(
+        'capitalize border font-medium shadow-sm',
+        getStatusBadgeClassName(status, surface),
+        className,
+      )}
+    >
       {statusLabels[status]}
     </Badge>
   )
+}
+
+type ShipmentEditorValues = {
+  partnerCode: string
+  senderName: string
+  senderCity: string
+  receiverName: string
+  receiverCity: string
+  slaHours: number
+  packageCount: number
+  packageWeightKg: number
+  priority: 'standard' | 'express'
+  notes: string
+}
+
+function getShipmentNotes(metadata: Record<string, unknown>) {
+  return typeof metadata.notes === 'string' ? metadata.notes : ''
+}
+
+function getShipmentEditorValues(shipment: ShipmentDetail): ShipmentEditorValues {
+  return {
+    partnerCode: shipment.partnerCode,
+    senderName: shipment.senderName,
+    senderCity: shipment.senderCity,
+    receiverName: shipment.receiverName,
+    receiverCity: shipment.receiverCity,
+    slaHours: shipment.slaHours,
+    packageCount: shipment.packageCount,
+    packageWeightKg: shipment.packageWeightKg,
+    priority: shipment.priority,
+    notes: getShipmentNotes(shipment.metadata),
+  }
+}
+
+function buildShipmentMetadata(
+  currentMetadata: Record<string, unknown>,
+  notes: string,
+) {
+  const nextMetadata = { ...currentMetadata }
+  const trimmedNotes = notes.trim()
+
+  if (trimmedNotes) {
+    nextMetadata.notes = trimmedNotes
+    return nextMetadata
+  }
+
+  if (typeof currentMetadata.notes === 'string') {
+    delete nextMetadata.notes
+  }
+
+  return nextMetadata
+}
+
+function getAdditionalShipmentMetadata(metadata: Record<string, unknown>) {
+  if (typeof metadata.notes === 'string' || metadata.notes === undefined) {
+    const nextMetadata = { ...metadata }
+    delete nextMetadata.notes
+    return nextMetadata
+  }
+
+  return metadata
 }
 
 export function ShipmentCreateCard({
@@ -146,7 +251,7 @@ export function ShipmentCreateCard({
         packageCount: Number(value.packageCount),
         packageWeightKg: Number(value.packageWeightKg),
         priority: value.priority,
-        metadata: value.notes ? { notes: value.notes } : undefined,
+        metadata: buildShipmentMetadata({}, value.notes),
       })
     },
   })
@@ -349,6 +454,302 @@ export function ShipmentCreateCard({
             {mutation.isPending ? 'Creating...' : 'Create Shipment'}
           </Button>
         </form>
+      </CardContent>
+    </Card>
+  )
+}
+
+export function ShipmentEditCard({
+  shipment,
+  partners,
+  disabled,
+}: {
+  shipment: ShipmentDetail
+  partners: PartnerRecord[]
+  disabled?: boolean
+}) {
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: ({
+      shipmentId,
+      payload,
+    }: {
+      shipmentId: string
+      payload: Parameters<typeof updateShipmentApi>[1]
+    }) => updateShipmentApi(shipmentId, payload),
+    onSuccess: async (updatedShipment) => {
+      toast.success(`Shipment ${updatedShipment.reference} updated.`)
+      form.reset(getShipmentEditorValues(updatedShipment))
+      await invalidateOperationalQueries(queryClient, updatedShipment.id)
+    },
+    onError: (error) => {
+      toast.error(error.message)
+    },
+  })
+
+  const form = useForm({
+    defaultValues: getShipmentEditorValues(shipment),
+    onSubmit: async ({ value }) => {
+      await mutation.mutateAsync({
+        shipmentId: shipment.id,
+        payload: {
+          partnerCode: value.partnerCode,
+          senderName: value.senderName,
+          senderCity: value.senderCity,
+          receiverName: value.receiverName,
+          receiverCity: value.receiverCity,
+          slaHours: Number(value.slaHours),
+          packageCount: Number(value.packageCount),
+          packageWeightKg: Number(value.packageWeightKg),
+          priority: value.priority,
+          metadata: buildShipmentMetadata(shipment.metadata, value.notes),
+        },
+      })
+    },
+  })
+
+  useEffect(() => {
+    if (!form.state.isDirty && !mutation.isPending) {
+      form.reset(getShipmentEditorValues(shipment))
+    }
+  }, [form, form.state.isDirty, mutation.isPending, shipment])
+
+  const additionalMetadata = getAdditionalShipmentMetadata(shipment.metadata)
+
+  return (
+    <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
+      <CardHeader>
+        <CardTitle>Shipment Details</CardTitle>
+        <CardDescription>
+          Update partner, route, package counts, priority, and operational notes from
+          the detail view.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-5">
+        {disabled ? (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            Support Coordinator mode is read-only. Switch to Operations Manager to edit
+            this shipment.
+          </div>
+        ) : null}
+
+        <form
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            void form.handleSubmit()
+          }}
+        >
+          <form.Field
+            name="partnerCode"
+            children={(field) => (
+              <FieldLabel label="Carrier Partner">
+                <SelectInput
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  disabled={disabled || mutation.isPending}
+                  options={partners.map((partner) => ({
+                    label: partner.name,
+                    value: partner.code,
+                  }))}
+                />
+              </FieldLabel>
+            )}
+          />
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <form.Field
+              name="senderName"
+              children={(field) => (
+                <FieldLabel label="Sender">
+                  <Input
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    disabled={disabled || mutation.isPending}
+                  />
+                </FieldLabel>
+              )}
+            />
+            <form.Field
+              name="senderCity"
+              children={(field) => (
+                <FieldLabel label="Sender City">
+                  <Input
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    disabled={disabled || mutation.isPending}
+                  />
+                </FieldLabel>
+              )}
+            />
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <form.Field
+              name="receiverName"
+              children={(field) => (
+                <FieldLabel label="Receiver">
+                  <Input
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    disabled={disabled || mutation.isPending}
+                  />
+                </FieldLabel>
+              )}
+            />
+            <form.Field
+              name="receiverCity"
+              children={(field) => (
+                <FieldLabel label="Receiver City">
+                  <Input
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    disabled={disabled || mutation.isPending}
+                  />
+                </FieldLabel>
+              )}
+            />
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-4">
+            <form.Field
+              name="slaHours"
+              children={(field) => (
+                <FieldLabel label="SLA Hours">
+                  <Input
+                    type="number"
+                    value={String(field.state.value)}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(Number(event.target.value))}
+                    min={1}
+                    disabled={disabled || mutation.isPending}
+                  />
+                </FieldLabel>
+              )}
+            />
+            <form.Field
+              name="packageCount"
+              children={(field) => (
+                <FieldLabel label="Packages">
+                  <Input
+                    type="number"
+                    value={String(field.state.value)}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(Number(event.target.value))}
+                    min={1}
+                    disabled={disabled || mutation.isPending}
+                  />
+                </FieldLabel>
+              )}
+            />
+            <form.Field
+              name="packageWeightKg"
+              children={(field) => (
+                <FieldLabel label="Weight (kg)">
+                  <Input
+                    type="number"
+                    value={String(field.state.value)}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(Number(event.target.value))}
+                    min={1}
+                    disabled={disabled || mutation.isPending}
+                  />
+                </FieldLabel>
+              )}
+            />
+            <form.Field
+              name="priority"
+              children={(field) => (
+                <FieldLabel label="Priority">
+                  <SelectInput
+                    value={field.state.value}
+                    onChange={(value) => field.handleChange(value as 'standard' | 'express')}
+                    disabled={disabled || mutation.isPending}
+                    options={shipmentPriorities.map((priority) => ({
+                      label: priority === 'express' ? 'Express' : 'Standard',
+                      value: priority,
+                    }))}
+                  />
+                </FieldLabel>
+              )}
+            />
+          </div>
+
+          <form.Field
+            name="notes"
+            children={(field) => (
+              <FieldLabel label="Operational Notes">
+                <Textarea
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  placeholder="High-priority components for next-day delivery."
+                  disabled={disabled || mutation.isPending}
+                />
+              </FieldLabel>
+            )}
+          />
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="submit"
+              disabled={disabled || mutation.isPending || !form.state.isDirty}
+            >
+              {mutation.isPending ? 'Saving...' : 'Save Changes'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={mutation.isPending || !form.state.isDirty}
+              onClick={() => form.reset(getShipmentEditorValues(shipment))}
+            >
+              Reset
+            </Button>
+            {form.state.isDirty ? (
+              <span className="text-xs text-muted-foreground">
+                Unsaved changes stay local until you save or reset.
+              </span>
+            ) : null}
+          </div>
+        </form>
+
+        <div className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+          <div className="grid gap-2 text-sm text-muted-foreground">
+            <div>
+              <strong className="text-foreground">Reference:</strong> {shipment.reference}
+            </div>
+            <div>
+              <strong className="text-foreground">Created by:</strong>{' '}
+              {shipment.createdByName} ({shipment.createdByEmail})
+            </div>
+            <div>
+              <strong className="text-foreground">Created at:</strong>{' '}
+              {formatDateTime(shipment.createdAt)}
+            </div>
+            <div>
+              <strong className="text-foreground">Last updated:</strong>{' '}
+              {formatDateTime(shipment.updatedAt)}
+            </div>
+          </div>
+
+          <div className="grid gap-2">
+            <div className="text-xs uppercase tracking-[0.24em] text-muted-foreground">
+              Additional Metadata
+            </div>
+            {Object.keys(additionalMetadata).length === 0 ? (
+              <p className="text-sm text-muted-foreground">No additional metadata attached.</p>
+            ) : (
+              <pre className="max-h-48 overflow-auto rounded-2xl bg-background p-3 text-xs text-foreground">
+                {JSON.stringify(additionalMetadata, null, 2)}
+              </pre>
+            )}
+          </div>
+        </div>
       </CardContent>
     </Card>
   )

@@ -11,6 +11,7 @@ import {
   getShipmentDetail,
   getShipmentTimelineView,
   listShipments,
+  updateShipmentDetails,
 } from "@/services/shipment-service";
 
 const shipmentQuerySchema = z.object({
@@ -40,6 +41,13 @@ const shipmentTransitionSchema = z.object({
   nextStatus: z.enum(SHIPMENT_STATUSES),
   reason: z.string().min(3).max(240),
 });
+
+const shipmentUpdateSchema = shipmentCreateSchema
+  .omit({ reference: true })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one editable shipment field is required.",
+  });
 
 export function registerShipmentRoutes(router: Router) {
   router.get("/shipments", async (req, res) => {
@@ -73,6 +81,22 @@ export function registerShipmentRoutes(router: Router) {
     const shipment = await getShipmentDetail(shipmentId);
     res.json(shipment);
   });
+
+  router.patch(
+    "/shipments/:shipmentId",
+    requireRole("operations_manager"),
+    async (req, res) => {
+      const body = parseWithSchema(shipmentUpdateSchema, req.body);
+      const shipmentId = req.params.shipmentId;
+
+      if (!shipmentId || Array.isArray(shipmentId)) {
+        throw new ApiError(400, "Shipment id is required.");
+      }
+
+      const shipment = await updateShipmentDetails(shipmentId, body);
+      res.json(shipment);
+    },
+  );
 
   router.post(
     "/shipments/:shipmentId/transition",

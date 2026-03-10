@@ -376,11 +376,11 @@ const graphMarkerColor = 'rgba(71, 85, 105, 1)'
 const attentionMarkerColor = 'rgba(217, 119, 6, 1)'
 
 const graphStageClassName = cn(
-  'w-full h-[700px] relative isolate overflow-hidden rounded-lg border border-slate-400/20',
-  'bg-emerald-50',
+  'w-full h-[700px] relative isolate overflow-hidden rounded-2xl border border-slate-400/20',
+  'bg-white',
   'shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]',
   'before:pointer-events-none before:absolute before:inset-0 before:z-0',
-  'before:bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.75),transparent_32%),linear-gradient(180deg,rgba(255,255,255,0.22),transparent_55%)]',
+  // 'before:bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.75),transparent_32%),linear-gradient(180deg,rgba(255,255,255,0.22),transparent_55%)]',
   '[&>*]:relative [&>*]:z-[1]',
 )
 
@@ -795,107 +795,93 @@ export function SimulatorStateGraph({
   }))
 
   return (
-    <section>
-      <Card className="overflow-hidden border border-white/10 bg-white/90 shadow-xl shadow-black/5">
-        <CardHeader>
-          <CardTitle>Shipment State Graph</CardTitle>
-          <CardDescription>
-            Shipment workflow states and unresolved failed-job holds are plotted on a fixed graph
-            with live counts, manual-attention markers, and moving tokens when simulator events
-            change state.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <div className="overflow-x-auto pb-2">
-            <div className={graphStageClassName}>
-              <ReactFlow
-                className={graphFlowClassName}
-                nodes={nodes}
-                edges={edges}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                minZoom={0.8}
-                maxZoom={1.35}
-                zoomOnScroll
-                zoomOnPinch
-                zoomOnDoubleClick={false}
-                panOnDrag
-                panOnScroll={false}
-                selectionOnDrag={false}
-                elementsSelectable={false}
-                nodesDraggable={false}
-                nodesConnectable={false}
-                edgesReconnectable={false}
-                nodesFocusable={false}
-                edgesFocusable={false}
-                deleteKeyCode={null}
-                aria-label="Shipment state graph"
-              >
-                <Background
-                  id="simulator-state-graph-lines"
-                  variant={BackgroundVariant.Lines}
-                  gap={40}
-                  lineWidth={1}
-                  color="rgba(148, 163, 184, 0.16)"
-                />
-                <Controls
-                  position="bottom-right"
-                  showInteractive={false}
-                  fitViewOptions={{ padding: 0.12 }}
-                  className={graphControlsClassName}
-                />
+    <div className="overflow-x-auto">
+      <div className={graphStageClassName}>
+        <ReactFlow
+          className={graphFlowClassName}
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          minZoom={0.8}
+          maxZoom={1.35}
+          zoomOnScroll
+          zoomOnPinch
+          zoomOnDoubleClick={false}
+          panOnDrag
+          panOnScroll={false}
+          selectionOnDrag={false}
+          elementsSelectable={false}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          edgesReconnectable={false}
+          nodesFocusable={false}
+          edgesFocusable={false}
+          deleteKeyCode={null}
+          aria-label="Shipment state graph"
+        >
+          <Background
+            id="simulator-state-graph-lines"
+            variant={BackgroundVariant.Lines}
+            gap={40}
+            lineWidth={1}
+            color="rgba(148, 163, 184, 0.16)"
+          />
+          <Controls
+            position="bottom-left"
+            showInteractive={false}
+            fitViewOptions={{ padding: 0.12 }}
+            className={graphControlsClassName}
+          />
 
-                <ViewportPortal>
-                  <AnimatePresence>
-                    {transitions.map((transition, index) => {
-                      const motionFrames = buildTransitionMotionFrames(transition)
-                      const pointCount = motionFrames.x.length
+          <ViewportPortal>
+            <AnimatePresence>
+              {transitions.map((transition, index) => {
+                const motionFrames = buildTransitionMotionFrames(transition)
+                const pointCount = motionFrames.x.length
 
-                      return (
-                        <motion.div
-                          key={transition.id}
-                          className={graphTokenClassName}
-                          title={transition.reference}
-                          initial={{
-                            x: motionFrames.x[0],
-                            y: motionFrames.y[0],
-                            opacity: prefersReducedMotion ? 0.95 : 0,
-                            scale: prefersReducedMotion ? 1 : 0.86,
-                          }}
-                          animate={
-                            prefersReducedMotion
-                              ? {
-                                  x: motionFrames.x[pointCount - 1],
-                                  y: motionFrames.y[pointCount - 1],
-                                  opacity: 0.95,
-                                  scale: 1,
-                                }
-                              : {
-                                  x: motionFrames.x,
-                                  y: motionFrames.y,
-                                  opacity: buildTransitionOpacityKeyframes(pointCount),
-                                  scale: buildTransitionScaleKeyframes(pointCount),
-                                }
+                return (
+                  <motion.div
+                    key={transition.id}
+                    className={graphTokenClassName}
+                    title={transition.reference}
+                    initial={{
+                      x: motionFrames.x[0],
+                      y: motionFrames.y[0],
+                      opacity: prefersReducedMotion ? 0.95 : 0,
+                      scale: prefersReducedMotion ? 1 : 0.86,
+                    }}
+                    animate={
+                      prefersReducedMotion
+                        ? {
+                            x: motionFrames.x[pointCount - 1],
+                            y: motionFrames.y[pointCount - 1],
+                            opacity: 0.95,
+                            scale: 1,
                           }
-                          exit={{ opacity: 0 }}
-                          transition={{
-                            duration: prefersReducedMotion ? 0.1 : 1.6,
-                            delay: prefersReducedMotion ? 0 : index * 0.06,
-                            ease: 'linear',
-                            times: prefersReducedMotion ? undefined : motionFrames.times,
-                          }}
-                        >
-                          <Package />
-                        </motion.div>
-                      )
-                    })}
-                  </AnimatePresence>
-                </ViewportPortal>
-              </ReactFlow>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </section>
+                        : {
+                            x: motionFrames.x,
+                            y: motionFrames.y,
+                            opacity: buildTransitionOpacityKeyframes(pointCount),
+                            scale: buildTransitionScaleKeyframes(pointCount),
+                          }
+                    }
+                    exit={{ opacity: 0 }}
+                    transition={{
+                      duration: prefersReducedMotion ? 0.1 : 1.6,
+                      delay: prefersReducedMotion ? 0 : index * 0.06,
+                      ease: 'linear',
+                      times: prefersReducedMotion ? undefined : motionFrames.times,
+                    }}
+                  >
+                    <Package />
+                  </motion.div>
+                )
+              })}
+            </AnimatePresence>
+          </ViewportPortal>
+        </ReactFlow>
+      </div>
+    </div>
   )
 }

@@ -2,11 +2,17 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { getMetadata } from '@/lib/api'
+import { usePageHeader } from '@/components/layout'
 import { useUiStore } from '@/store/ui-store'
 import { ShipmentCreateCard } from '@/components/forms'
 import { Button } from '@/components/ui/button'
 
 export function ShipmentCreatePage() {
+  usePageHeader(
+    'Create shipment.',
+    'Register a new shipment with partner, route, and workflow metadata before execution starts.',
+  )
+
   const navigate = useNavigate()
   const role = useUiStore((state) => state.demoRole)
   const metadataQuery = useQuery({
@@ -16,7 +22,7 @@ export function ShipmentCreatePage() {
   })
 
   return (
-    <div className="grid max-w-5xl gap-6">
+    <div className="grid gap-6">
       <Button asChild variant="outline" className="w-fit">
         <Link to="/shipments">Back to shipments</Link>
       </Button>

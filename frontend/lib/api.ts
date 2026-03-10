@@ -220,6 +220,8 @@ export type CreateShipmentInput = {
   metadata?: Record<string, unknown>
 }
 
+export type UpdateShipmentInput = Partial<Omit<CreateShipmentInput, 'reference'>>
+
 export type TransitionShipmentInput = {
   nextStatus: ShipmentStatus
   reason: string
@@ -403,6 +405,16 @@ export async function createShipmentApi(payload: CreateShipmentInput) {
 
 export async function getShipmentDetailApi(shipmentId: string) {
   return request<ShipmentDetail>(`/shipments/${shipmentId}`)
+}
+
+export async function updateShipmentApi(
+  shipmentId: string,
+  payload: UpdateShipmentInput,
+) {
+  return request<ShipmentDetail>(`/shipments/${shipmentId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
 }
 
 export async function transitionShipmentApi(

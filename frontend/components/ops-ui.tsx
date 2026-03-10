@@ -24,21 +24,32 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ExceptionResolutionCard, StatusBadge } from '@/components/forms'
+import { cn } from "@/lib/utils"
 
 export function MetricCard({
   label,
   value,
   description,
+  className,
+  valueClassName,
+  labelClassName,
 }: {
   label: string
   value: string | number
   description: string
+  className?: string
+  valueClassName?: string
+  labelClassName?: string
 }) {
   return (
-    <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
+    <Card className={cn("border border-white/10 bg-white/90 shadow-xl shadow-black/5", className)}>
       <CardHeader>
-        <CardDescription className="text-primary font-bold">{label}</CardDescription>
-        <CardTitle className="text-5xl">{value}</CardTitle>
+        <CardDescription className={cn("font-bold text-primary", labelClassName)}>
+          {label}
+        </CardDescription>
+        <CardTitle className={cn("text-5xl tracking-tight", valueClassName)}>
+          {value}
+        </CardTitle>
       </CardHeader>
       <CardContent className="pt-0 text-sm text-muted-foreground">
         {description}

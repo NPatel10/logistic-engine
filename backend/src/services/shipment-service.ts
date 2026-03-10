@@ -35,6 +35,19 @@ type ShipmentCreateInput = {
   metadata?: Record<string, unknown>;
 };
 
+type ShipmentUpdateInput = Partial<{
+  partnerCode: string;
+  senderName: string;
+  senderCity: string;
+  receiverName: string;
+  receiverCity: string;
+  slaHours: number;
+  packageCount: number;
+  packageWeightKg: number;
+  priority: ShipmentPriority;
+  metadata: Record<string, unknown>;
+}>;
+
 type ShipmentCreateOptions = {
   sourceType?: EventSourceType;
   reason?: string;
@@ -138,6 +151,16 @@ export async function getShipmentByReference(reference: string) {
     .select()
     .from(shipments)
     .where(eq(shipments.reference, reference))
+    .limit(1);
+
+  return rows[0];
+}
+
+async function getPartnerByCode(partnerCode: string) {
+  const rows = await db
+    .select()
+    .from(partners)
+    .where(eq(partners.code, partnerCode))
     .limit(1);
 
   return rows[0];
@@ -286,13 +309,7 @@ export async function createShipment(
   actor: CurrentUser,
   options: ShipmentCreateOptions = {},
 ) {
-  const partnerRows = await db
-    .select()
-    .from(partners)
-    .where(eq(partners.code, input.partnerCode))
-    .limit(1);
-
-  const partner = partnerRows[0];
+  const partner = await getPartnerByCode(input.partnerCode);
 
   if (!partner) {
     throw new ApiError(404, `Partner ${input.partnerCode} was not found.`);
@@ -340,6 +357,52 @@ export async function createShipment(
   });
 
   return getShipmentDetail(shipment.id);
+}
+
+export async function updateShipmentDetails(
+  shipmentId: string,
+  input: ShipmentUpdateInput,
+) {
+  const [shipment] = await db
+    .select()
+    .from(shipments)
+    .where(eq(shipments.id, shipmentId))
+    .limit(1);
+
+  if (!shipment) {
+    throw new ApiError(404, "Shipment not found.");
+  }
+
+  let carrierPartnerId = shipment.carrierPartnerId;
+
+  if (input.partnerCode) {
+    const partner = await getPartnerByCode(input.partnerCode);
+
+    if (!partner) {
+      throw new ApiError(404, `Partner ${input.partnerCode} was not found.`);
+    }
+
+    carrierPartnerId = partner.id;
+  }
+
+  await db
+    .update(shipments)
+    .set({
+      carrierPartnerId,
+      senderName: input.senderName ?? shipment.senderName,
+      senderCity: input.senderCity ?? shipment.senderCity,
+      receiverName: input.receiverName ?? shipment.receiverName,
+      receiverCity: input.receiverCity ?? shipment.receiverCity,
+      slaHours: input.slaHours ?? shipment.slaHours,
+      packageCount: input.packageCount ?? shipment.packageCount,
+      packageWeightKg: input.packageWeightKg ?? shipment.packageWeightKg,
+      priority: input.priority ?? shipment.priority,
+      metadata: input.metadata ?? shipment.metadata,
+      updatedAt: new Date(),
+    })
+    .where(eq(shipments.id, shipmentId));
+
+  return getShipmentDetail(shipmentId);
 }
 
 export async function applyShipmentTransition(

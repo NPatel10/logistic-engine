@@ -1,4 +1,10 @@
-import { startTransition } from 'react'
+import {
+  createContext,
+  startTransition,
+  useContext,
+  useLayoutEffect,
+  useState,
+} from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { NavLink, Outlet } from 'react-router-dom'
 
@@ -7,9 +13,39 @@ import { roleKeys, roleLabels, type RoleKey } from '@/lib/constants'
 import { updateUiStore, useUiStore } from '@/store/ui-store'
 import { NativeSelect } from './ui/native-select'
 
+type PageHeader = {
+  title: string
+  description: string
+}
+
+const defaultPageHeader: PageHeader = {
+  title: 'Operation visibility logistics.',
+  description:
+    'Track shipment state changes, exceptions queues, and retries jobs from one control surface.',
+}
+
+const PageHeaderContext = createContext<((header: PageHeader) => void) | null>(null)
+
+export function usePageHeader(title: string, description: string) {
+  const setPageHeader = useContext(PageHeaderContext)
+
+  if (!setPageHeader) {
+    throw new Error('usePageHeader must be used within AppLayout.')
+  }
+
+  useLayoutEffect(() => {
+    setPageHeader({ title, description })
+
+    return () => {
+      setPageHeader(defaultPageHeader)
+    }
+  }, [description, setPageHeader, title])
+}
+
 export function AppLayout() {
   const queryClient = useQueryClient()
   const demoRole = useUiStore((state) => state.demoRole)
+  const [pageHeader, setPageHeader] = useState<PageHeader>(defaultPageHeader)
   const currentUserQuery = useQuery({
     queryKey: ['auth', 'me', demoRole],
     queryFn: getCurrentUser,
@@ -25,11 +61,11 @@ export function AppLayout() {
   ]
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(33,111,255,0.16),transparent_28%),linear-gradient(180deg,rgba(250,252,255,1),rgba(238,244,248,1))] text-foreground">
-      <div className="mx-auto flex min-h-screen max-w-375 gap-6 px-4 py-6 lg:px-8">
-        <aside className="hidden w-80 max-h-[calc(100vh-48px)] shrink-0 flex-col rounded-[2rem] border border-white/60 bg-white/70 p-6 shadow-2xl shadow-slate-200/50 backdrop-blur xl:flex">
-          <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.32em] text-sky-700">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(33,150,70,0.25),transparent_28%),linear-gradient(180deg,rgba(250,252,255,1),rgba(238,244,248,1))] text-foreground">
+      <div className="flex min-h-screen w-full gap-6 p-6">
+        <aside className="hidden w-80 max-h-[calc(100vh-48px)] shrink-0 flex-col rounded-[2rem] border border-white/60 bg-white/70 shadow-2xl shadow-slate-200/50 backdrop-blur xl:flex">
+          <div className="space-y-3 p-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.32em] text-primary">
               Workflow Engine
             </p>
             <h1 className="text-4xl leading-tight">
@@ -37,7 +73,7 @@ export function AppLayout() {
             </h1>
           </div>
 
-          <nav className="mt-8 grid gap-2">
+          <nav className="mt-4 grid gap-2 px-4">
             {navItems.map((item, index) => (
               <NavLink
                 key={item.to}
@@ -48,7 +84,7 @@ export function AppLayout() {
                     'rounded-2xl px-4 py-3 text-sm transition-colors',
                     isActive
                       ? 'bg-primary text-white shadow-lg shadow-slate-950/15'
-                      : 'text-slate-600 hover:bg-white hover:text-slate-950',
+                      : 'text-slate-600 hover:bg-primary/20 hover:text-slate-950',
                   ].join(' ')
                 }
               >
@@ -57,7 +93,7 @@ export function AppLayout() {
             ))}
           </nav>
 
-          <div className="mt-auto space-y-3 rounded-2xl bg-primary px-4 py-5 text-slate-100">
+          <div className="mt-auto space-y-3 rounded-b-2xl bg-primary px-4 py-5 text-slate-100">
             <p className="text-xs uppercase tracking-[0.28em] text-slate-300">
               Role
             </p>
@@ -98,14 +134,14 @@ export function AppLayout() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <header className="mt-4 mb-4">
+          <header className="mt-4 mb-4 relative z-5 px-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-col gap-2">
-                <h1 className="text-3xl leading-tight">
-                  Operation visibility logistics.
+              <div className="flex flex-col gap-1">
+                <h1 className="text-3xl font-bold leading-tight">
+                  {pageHeader.title}
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  Track shipment state changes, exceptions queues, and retries jobs from one control surface.
+                  {pageHeader.description}
                 </p>
               </div>
             </div>
@@ -131,7 +167,9 @@ export function AppLayout() {
           </header>
 
           <main className="min-w-0">
-            <Outlet />
+            <PageHeaderContext.Provider value={setPageHeader}>
+              <Outlet />
+            </PageHeaderContext.Provider>
           </main>
         </div>
       </div>
