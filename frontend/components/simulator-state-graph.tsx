@@ -619,7 +619,9 @@ function ShipmentStateNode({ data }: NodeProps<ShipmentGraphNode>) {
           ? 'bg-[linear-gradient(180deg,rgba(180,83,9,0.96),rgba(146,64,14,0.98))] shadow-[0_20px_32px_-24px_rgba(180,83,9,0.9)]'
           : data.terminal
             ? 'bg-[linear-gradient(180deg,rgba(5,150,105,0.94),rgba(6,95,70,0.98))] shadow-[0_20px_32px_-24px_rgba(5,150,105,0.85)]'
-            : 'bg-[linear-gradient(180deg,rgba(71,85,105,0.8),rgba(51,65,85,0.92))] shadow-[0_10px_18px_-18px_rgba(15,23,42,0.55)]',
+            : data.status === 'created' || data.status === 'pickup_scheduled'
+              ? 'bg-[linear-gradient(180deg,rgba(148,163,184,0.42),rgba(100,116,139,0.56))] shadow-[0_6px_14px_-18px_rgba(15,23,42,0.18)]'
+              : 'bg-[linear-gradient(180deg,rgba(71,85,105,0.8),rgba(51,65,85,0.92))] shadow-[0_10px_18px_-18px_rgba(15,23,42,0.55)]',
       )}
     >
       {graphHandleSides.map((side) => (
