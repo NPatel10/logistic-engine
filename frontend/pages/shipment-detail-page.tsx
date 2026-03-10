@@ -19,6 +19,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 export function ShipmentDetailPage() {
   const role = useUiStore((state) => state.demoRole)
@@ -77,7 +85,7 @@ export function ShipmentDetailPage() {
   )
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-6 -mt-4">
       <Card className="bg-primary text-slate-50 shadow-2xl shadow-slate-900/20">
         <CardHeader>
           <div className="flex flex-col items-baseline">
@@ -118,7 +126,25 @@ export function ShipmentDetailPage() {
         </CardContent>
       </Card>
 
-      <section className="grid gap-6 xl:grid-cols-[0.85fr_1.15fr]">
+      <section className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
+        {metadataQuery.data ? (
+          <ShipmentEditCard
+            shipment={shipment}
+            partners={metadataQuery.data.partners}
+            disabled={role !== 'operations_manager'}
+          />
+        ) : (
+          <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
+            <CardHeader>
+              <CardTitle>Shipment Details</CardTitle>
+              <CardDescription>
+                {metadataQuery.isError
+                  ? 'Unable to load editable shipment fields right now.'
+                  : 'Loading editable shipment fields and metadata...'}
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        )}
         <div className="grid gap-6">
           <ShipmentTransitionCard
             key={shipment.currentStatus}
@@ -126,24 +152,6 @@ export function ShipmentDetailPage() {
             disabled={role !== 'operations_manager'}
           />
 
-          {metadataQuery.data ? (
-            <ShipmentEditCard
-              shipment={shipment}
-              partners={metadataQuery.data.partners}
-              disabled={role !== 'operations_manager'}
-            />
-          ) : (
-            <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
-              <CardHeader>
-                <CardTitle>Shipment Details</CardTitle>
-                <CardDescription>
-                  {metadataQuery.isError
-                    ? 'Unable to load editable shipment fields right now.'
-                    : 'Loading editable shipment fields and metadata...'}
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          )}
 
           <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
             <CardHeader>
@@ -169,7 +177,7 @@ export function ShipmentDetailPage() {
           </Card>
         </div>
 
-        <Card className="border border-white/10 bg-white/90 shadow-xl shadow-black/5">
+        <Card className="col-span-2 border border-white/10 bg-white/90 shadow-xl shadow-black/5">
           <CardHeader>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
@@ -200,24 +208,48 @@ export function ShipmentDetailPage() {
             {filteredTimeline.length === 0 ? (
               <p className="text-sm text-muted-foreground">No timeline events match this filter.</p>
             ) : (
-              filteredTimeline.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <div className="font-medium">{item.title}</div>
-                      <div className="text-sm text-muted-foreground">{item.description}</div>
-                    </div>
-                    <Badge variant="outline">{item.source.replaceAll('_', ' ')}</Badge>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                    <span>{item.actor}</span>
-                    <span>{formatDateTime(item.timestamp)}</span>
-                  </div>
-                </div>
-              ))
+              <div className="overflow-hidden rounded-[1.25rem] border border-slate-200 bg-slate-50/70">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-slate-100/80 hover:bg-slate-100/80">
+                      <TableHead className="px-4">Event</TableHead>
+                      <TableHead>Source</TableHead>
+                      <TableHead>Actor</TableHead>
+                      <TableHead className="px-4 text-right">Timestamp</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredTimeline.map((item, index) => (
+                      <TableRow
+                        key={item.id}
+                        className={
+                          index % 2 === 0
+                            ? 'align-top bg-white hover:bg-slate-50'
+                            : 'align-top bg-slate-50/80 hover:bg-slate-100/80'
+                        }
+                      >
+                        <TableCell className="px-4 py-3 whitespace-normal">
+                          <div className="grid gap-1">
+                            <div className="font-medium text-slate-950">{item.title}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {item.description}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-3 whitespace-normal">
+                          <Badge variant="outline" className="capitalize">{item.source.replaceAll('_', ' ')}</Badge>
+                        </TableCell>
+                        <TableCell className="py-3 whitespace-normal text-sm text-slate-700">
+                          {item.actor}
+                        </TableCell>
+                        <TableCell className="px-4 py-3 whitespace-normal text-right text-sm text-slate-700">
+                          {formatDateTime(item.timestamp)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </CardContent>
         </Card>

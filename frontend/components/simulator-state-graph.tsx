@@ -19,13 +19,9 @@ import {
 import '@xyflow/react/dist/style.css'
 
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { statusLabels, type ShipmentStatus } from '@/lib/constants'
+  statusLabels,
+  type ShipmentStatus,
+} from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { Package } from "lucide-react"
 

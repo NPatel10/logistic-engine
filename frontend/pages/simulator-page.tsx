@@ -176,12 +176,10 @@ export function SimulatorPage() {
 
       <section className="grid gap-6 2xl:grid-cols-[1.55fr_0.85fr]">
         <SimulatorFlowListCard
-          summary={summary}
           shipmentsByStatus={shipmentsByStatus}
           displayVirtualTimeMs={displayVirtualTimeMs}
           canEdit={canEdit}
           highlightedShipmentIds={highlightedShipmentIds}
-          isRunning={state.lifecycleState === 'running'}
           onRequeue={(webhookEventId) => requeueMutation.mutate(webhookEventId)}
         />
 
