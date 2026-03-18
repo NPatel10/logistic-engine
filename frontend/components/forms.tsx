@@ -46,7 +46,7 @@ function FieldLabel({
   children: ReactNode
 }) {
   return (
-    <label className="grid gap-2 text-sm">
+    <label className="flex flex-col items-star gap-2 text-sm">
       <span className="font-medium text-foreground">{label}</span>
       {children}
       {description ? (
